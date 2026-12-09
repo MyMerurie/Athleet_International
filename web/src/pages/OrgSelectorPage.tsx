@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import {
-  AppBar, Avatar, Box, Button, ButtonBase, Container, Dialog, DialogContent, DialogTitle, Stack, Toolbar, Typography,
+  Alert, AppBar, Avatar, Box, Button, ButtonBase, Container, Dialog, DialogContent, DialogTitle, Stack, Toolbar, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import AddIcon from '@mui/icons-material/Add';
 import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useNavigate } from 'react-router-dom';
-import type { AccessibleOrganization } from '../api/types';
+import type { AccessibleOrganization, Organization } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Loading } from '../App';
 import { Logo } from '../components/Logo';
-import { EmptyState, PageHeader, Panel, SearchBox, TypeChip } from '../components/common';
+import { EmptyState, HeaderButton, PageHeader, Panel, SearchBox, TypeChip } from '../components/common';
+import { OrganizationDialog } from './OrganizationDialog';
 import { isGroup, useOrganizations } from '../org/OrgContext';
 import { BRAND } from '../theme';
 
@@ -24,31 +26,35 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 }
 
-function OrgRow({ org, onClick, tags }: { org: AccessibleOrganization; onClick: () => void; tags?: React.ReactNode }) {
+function OrgRow({ org, onClick, tags, action }: {
+  org: AccessibleOrganization; onClick: () => void; tags?: React.ReactNode; action?: React.ReactNode;
+}) {
   return (
-    <ButtonBase onClick={onClick} sx={{
-      width: '100%', px: 2, py: 1.5, gap: 1.5, textAlign: 'left', justifyContent: 'flex-start',
-      '& + &': { borderTop: `1px solid ${BRAND.border}` },
-      '&:hover, &.Mui-focusVisible': { bgcolor: (t) => alpha(t.palette.primary.main, 0.05) },
-    }}>
-      <Box sx={{
-        width: 44, height: 44, borderRadius: 2, flexShrink: 0, display: 'grid', placeItems: 'center', fontWeight: 700,
-        bgcolor: (t) => alpha(t.palette.primary.main, 0.1), color: 'primary.main',
+    <Box sx={{ display: 'flex', alignItems: 'center', '& + &': { borderTop: `1px solid ${BRAND.border}` } }}>
+      <ButtonBase onClick={onClick} sx={{
+        flexGrow: 1, minWidth: 0, px: 2, py: 1.5, gap: 1.5, textAlign: 'left', justifyContent: 'flex-start',
+        '&:hover, &.Mui-focusVisible': { bgcolor: (t) => alpha(t.palette.primary.main, 0.05) },
       }}>
-        {initials(org.name)}
-      </Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={{ xs: 0.5, sm: 1 }}
-        sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Box sx={{ flexGrow: 1, minWidth: 0, maxWidth: '100%' }}>
-          <Typography fontWeight={500} color="primary.main" noWrap title={org.name}>{org.name}</Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {[org.city, org.country].filter(Boolean).join(', ') || 'Location not set'}
-          </Typography>
+        <Box sx={{
+          width: 44, height: 44, borderRadius: 2, flexShrink: 0, display: 'grid', placeItems: 'center', fontWeight: 700,
+          bgcolor: (t) => alpha(t.palette.primary.main, 0.1), color: 'primary.main',
+        }}>
+          {initials(org.name)}
         </Box>
-        {tags && <Stack direction="row" spacing={1}>{tags}</Stack>}
-      </Stack>
-      <ChevronRightIcon sx={{ color: BRAND.muted }} />
-    </ButtonBase>
+        <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={{ xs: 0.5, sm: 1 }}
+          sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Box sx={{ flexGrow: 1, minWidth: 0, maxWidth: '100%' }}>
+            <Typography fontWeight={500} color="primary.main" noWrap title={org.name}>{org.name}</Typography>
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {[org.city, org.country].filter(Boolean).join(', ') || 'Location not set'}
+            </Typography>
+          </Box>
+          {tags && <Stack direction="row" spacing={1}>{tags}</Stack>}
+        </Stack>
+        <ChevronRightIcon sx={{ color: BRAND.muted }} />
+      </ButtonBase>
+      {action && <Box sx={{ pr: 2, flexShrink: 0 }}>{action}</Box>}
+    </Box>
   );
 }
 
@@ -87,10 +93,16 @@ export function OrgSelectorPage() {
   const [selected, setSelected] = useState<AccessibleOrganization | null>(null);
   const [search, setSearch] = useState('');
   const [modeFor, setModeFor] = useState<AccessibleOrganization | null>(null);
+  // A platform admin adds organizations and academies from here; `parent` null means a new primary organization.
+  const [creating, setCreating] = useState<{ parent: AccessibleOrganization | null } | null>(null);
+  const [created, setCreated] = useState<Organization | null>(null);
+  const isAdmin = !!user?.platformAdmin;
 
   const only = data?.length === 1 ? data[0]! : null;
-  const skipTo = only && !isGroup(only) ? only.id : null;
-  const group = selected ?? (only && isGroup(only) ? only : null);
+  // A platform admin always sees the list, because that is where organizations and academies are added.
+  const skipTo = only && !isGroup(only) && !isAdmin ? only.id : null;
+  // Re-read from the fetched list so a newly added academy shows up while its group is open.
+  const group = (selected && data?.find((o) => o.id === selected.id)) || selected || (only && isGroup(only) ? only : null);
   const all = (group ? group.affiliates : data) ?? [];
   const q = search.trim().toLowerCase();
   const shown = all.filter((o) => !q || o.name.toLowerCase().includes(q) || !!o.city?.toLowerCase().includes(q));
@@ -128,9 +140,23 @@ export function OrgSelectorPage() {
         {selected && (
           <Button startIcon={<ArrowBackIcon />} onClick={() => show(null)} sx={{ mb: 2 }}>All academies</Button>
         )}
-        <PageHeader title={group ? group.name : 'Select Academy'} subtitle={data?.length ? 'Choose the academy you want to manage' : undefined} />
+        <PageHeader title={group ? group.name : 'Select Academy'} subtitle={data?.length ? 'Choose the academy you want to manage' : undefined}
+          actions={isAdmin && (
+            <HeaderButton icon={<AddIcon />} onClick={() => setCreating({ parent: group })}>
+              {group ? 'Add Academy' : 'Add Organization'}
+            </HeaderButton>
+          )} />
+        {created && (
+          <Alert severity="success" onClose={() => setCreated(null)} sx={{ mb: 2 }}>
+            {created.name} was created. Open it and add its Owner under Staff.
+          </Alert>
+        )}
         <Panel>
-          {!data?.length ? <EmptyState text="You do not have access to any academy yet." /> : (
+          {!data?.length ? (
+            <EmptyState text={isAdmin
+              ? 'No organization exists yet. Use Add Organization to create the first one.'
+              : 'You do not have access to any academy yet.'} />
+          ) : (
             <>
               {group && (
                 <>
@@ -147,6 +173,9 @@ export function OrgSelectorPage() {
               {!shown.length ? <EmptyState text="No academy matches your search." /> : shown.map((o) => (
                 <OrgRow key={o.id} org={o}
                   onClick={() => (!group && isGroup(o) ? show(o) : open(o.id))}
+                  action={isAdmin && !group && o.primary ? (
+                    <Button size="small" startIcon={<AddIcon />} onClick={() => setCreating({ parent: o })}>Add academy</Button>
+                  ) : undefined}
                   tags={!group && isGroup(o) ? (
                     <>
                       <TypeChip small label="Primary" tone="blue" />
@@ -158,6 +187,9 @@ export function OrgSelectorPage() {
           )}
         </Panel>
       </Container>
+
+      <OrganizationDialog open={!!creating} parent={creating?.parent ?? null} onClose={() => setCreating(null)}
+        onCreated={(org) => { setCreating(null); setCreated(org); }} />
 
       <Dialog open={!!modeFor} onClose={() => setModeFor(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{modeFor?.name}</DialogTitle>

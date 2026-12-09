@@ -26,8 +26,8 @@
 -- own defaults on first use), file uploads (selfies, receipts, drill media: no stored files), and platform-admin data.
 
 \set ON_ERROR_STOP on
-\if :{?org} \else \echo 'Missing -v org=...' \quit \endif
-\if :{?domain} \else \set domain '' \endif
+-- org / domain fall back to test defaults (see _defaults.sql); pass -v to override.
+\ir _defaults.sql
 
 select set_config('t.org', :'org', false) as s1, set_config('t.domain', :'domain', false) as s2 \gset
 

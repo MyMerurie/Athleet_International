@@ -25,6 +25,16 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     @Query("update AppUser u set u.lastLoginAt = :at where u.id = :id")
     void recordLogin(UUID id, Instant at);
 
+    List<AppUser> findByPlatformAdminTrueAndStatusOrderByFirstNameAsc(com.athleet.core.iam.domain.UserStatus status);
+
+    /** Other platform admins who are active and able to sign in (a password is set). */
+    @Query("""
+            select count(u) from AppUser u
+            where u.platformAdmin = true and u.status = com.athleet.core.iam.domain.UserStatus.ACTIVE
+              and u.passwordHash is not null and u.id <> :excludedUserId
+            """)
+    long countUsablePlatformAdmins(UUID excludedUserId);
+
     @Query("select u.status from AppUser u where u.id = :id")
     Optional<com.athleet.core.iam.domain.UserStatus> findStatusById(UUID id);
 }

@@ -301,7 +301,8 @@ function Layout({ access }: { access: MyAccess }) {
         <MenuItem onClick={() => { setMenuEl(null); setMyAttendance(true); }}>
           <ListItemIcon><AccessTimeIcon fontSize="small" /></ListItemIcon>My attendance
         </MenuItem>
-        {academies && hasChoice(academies) && (
+        {/* A platform admin always gets the list: it is where organizations and academies are added. */}
+        {academies && (hasChoice(academies) || user?.platformAdmin) && (
           <MenuItem onClick={() => { setMenuEl(null); navigate('/organizations'); }}>
             <ListItemIcon><SwapHorizIcon fontSize="small" /></ListItemIcon>
             Switch academy

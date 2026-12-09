@@ -16,6 +16,7 @@ import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
 import CurrencyRupeeOutlinedIcon from '@mui/icons-material/CurrencyRupeeOutlined';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
 import { useOrg } from '../org/OrgContext';
@@ -37,12 +38,14 @@ import { SocialMediaSettings } from './settings/SocialMediaSettings';
 import { TermsSettings } from './settings/TermsSettings';
 import { DashboardSettings } from './settings/DashboardSettings';
 import { FeeSettingsSection } from './FeeSettingsSection';
+import { BootstrapAdminSettings } from './settings/BootstrapAdminSettings';
+import { useAuth } from '../auth/AuthContext';
 
 /** Common choices; the academy's saved currency is always offered too (the API accepts any 3-letter ISO code). */
 const CURRENCIES = ['INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD', 'GBP', 'USD'];
 
 type SectionKey = 'BRANDING' | 'UNIQUE_ID' | 'ATTENDANCE' | 'NOTIFICATIONS' | 'CATEGORIES' | 'CASCADE' | 'COMPETITION' | 'RATING'
-  | 'MOBILE_APPS' | 'SOCIAL' | 'TERMS' | 'DASHBOARD' | 'FEES';
+  | 'MOBILE_APPS' | 'SOCIAL' | 'TERMS' | 'DASHBOARD' | 'FEES' | 'BOOTSTRAP_ADMIN';
 
 /** Only the sections the backend supports today; others are added as their APIs land. */
 const SECTIONS: { key: SectionKey; label: string; icon: ReactElement }[] = [
@@ -59,6 +62,7 @@ const SECTIONS: { key: SectionKey; label: string; icon: ReactElement }[] = [
   { key: 'SOCIAL', label: 'Social Media Handles', icon: <ShareOutlinedIcon /> },
   { key: 'TERMS', label: 'Terms & Conditions', icon: <GavelOutlinedIcon /> },
   { key: 'DASHBOARD', label: 'Dashboard Configuration', icon: <DashboardCustomizeOutlinedIcon /> },
+  { key: 'BOOTSTRAP_ADMIN', label: 'Platform Admins', icon: <AdminPanelSettingsOutlinedIcon /> },
 ];
 
 function AttendanceConfigForm({ manage }: { manage: boolean }) {
@@ -149,7 +153,11 @@ export function SettingsPage() {
   const manage = can('SETTINGS', 'MANAGE');
   const navigate = useNavigate();
   // Cascading copies from a primary academy to its children, so it is offered only in the Primary view to head office.
-  const sections = SECTIONS.filter((s) => s.key !== 'CASCADE' || (can('SETTINGS') && allCenters && isPrimaryView(access)));
+  const { user } = useAuth();
+  const sections = SECTIONS
+    .filter((s) => s.key !== 'CASCADE' || (can('SETTINGS') && allCenters && isPrimaryView(access)))
+    // Only the platform admin (the bootstrap account) can dissolve itself.
+    .filter((s) => s.key !== 'BOOTSTRAP_ADMIN' || !!user?.platformAdmin);
   const [params, setParams] = useSearchParams();
   const section: SectionKey = sections.find((s) => s.key === params.get('section'))?.key ?? 'BRANDING';
   const setSection = (key: SectionKey) => setParams(key === 'BRANDING' ? {} : { section: key }, { replace: true });
@@ -202,6 +210,7 @@ export function SettingsPage() {
                 : section === 'SOCIAL' ? <SocialMediaSettings />
                 : section === 'TERMS' ? <TermsSettings />
                 : section === 'DASHBOARD' ? <DashboardSettings />
+                : section === 'BOOTSTRAP_ADMIN' ? <BootstrapAdminSettings />
                 : (
                 <Grid container spacing={2}>
                   {msg && <Grid size={12}><Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert></Grid>}

@@ -9,7 +9,7 @@
 --   psql "<connection-string>" -v org='<primary organization name>' -f scripts/dummy-data-remove.sql
 
 \set ON_ERROR_STOP on
-\if :{?org} \else \echo 'Missing -v org=...' \quit \endif
+\ir _defaults.sql
 
 begin;
 

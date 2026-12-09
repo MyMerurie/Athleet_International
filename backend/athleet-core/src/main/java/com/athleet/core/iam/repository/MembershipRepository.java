@@ -28,6 +28,19 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     long countByOrganizationIdAndStatus(UUID organizationId, MembershipStatus status);
 
+    /**
+     * Owners of the organization who can actually take over from a platform admin: active, able to sign in (a password
+     * is set), not a platform admin themselves, and not the excluded user.
+     */
+    @Query("""
+            select count(m) from Membership m, Role r, AppUser u
+            where r.id = m.roleId and u.id = m.userId and m.organizationId = :orgId and m.status = :status
+              and r.systemRole = true and r.roleType = com.athleet.core.iam.domain.RoleType.HEAD_OFFICE
+              and u.status = com.athleet.core.iam.domain.UserStatus.ACTIVE and u.passwordHash is not null
+              and u.platformAdmin = false and u.id <> :excludedUserId
+            """)
+    long countUsableOwners(UUID orgId, MembershipStatus status, UUID excludedUserId);
+
     /** Whether any staff member works at the center: assigned to it, or a cluster role that includes it. */
     @Query("""
             select count(m) > 0 from Membership m
