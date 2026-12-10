@@ -11,8 +11,7 @@ import { api, errorMessage } from '../../api/client';
 import type { AssessmentSummary, NamedItem, Page } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import {
-  ConfirmDialog, EmptyState, FilterPopover, Segmented, SquarePagination, StatusPill, TableCard, useDebounced,
-} from '../../components/common';
+  ConfirmDialog, EmptyState, FilterPopover, Segmented, SquarePagination, StatusPill, TableCard, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { AssessmentDialog, useRefreshAssessments } from './AssessmentDialog';
@@ -135,6 +134,7 @@ export function AssessmentList() {
         <TextField select label={centerLabel} value={draftCenter} onChange={(e) => setDraftCenter(e.target.value)}>
           <MenuItem value="">All</MenuItem>
           {centers.data?.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+          {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
         </TextField>
       </FilterPopover>
       <AssessmentDialog open={dialog.open} assessmentId={dialog.id} onClose={() => setDialog({ open: false })}

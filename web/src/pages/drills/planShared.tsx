@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, errorMessage, fieldErrors } from '../../api/client';
 import type { LessonPlanDetail, LessonPlanOptions } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
-import { Segmented } from '../../components/common';
+import { Segmented, emptyOption } from '../../components/common';
 
 /** Mirrors the API's limits. */
 export const MAX_PLAN_DRILLS = 30;
@@ -82,6 +82,7 @@ export function PlanTargetFields({ options, value, onChange, current, errors = {
           ? <MenuItem value="">Academy-wide</MenuItem>
           : <MenuItem value="" disabled>Choose</MenuItem>}
         {classes.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+        {emptyOption(classes, `No ${centerLabel.toLowerCase()} set up yet`)}
       </TextField>
       <TextField select label="Batch" value={chosen?.batches.some((b) => b.id === value.batchId) ? value.batchId : ''}
         disabled={!chosen} onChange={(e) => onChange({ centerId, batchId: e.target.value })}
@@ -89,6 +90,7 @@ export function PlanTargetFields({ options, value, onChange, current, errors = {
         SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
         <MenuItem value="">{chosen ? 'All batches' : '-'}</MenuItem>
         {chosen?.batches.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+        {chosen && emptyOption(chosen.batches, `No batches in this ${centerLabel.toLowerCase()} yet`)}
       </TextField>
     </Stack>
   );

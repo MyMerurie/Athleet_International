@@ -9,6 +9,7 @@ import com.athleet.academy.attendance.domain.MarkStatus;
 import com.athleet.academy.attendance.domain.SessionAction;
 import com.athleet.academy.attendance.domain.SessionStatus;
 import com.athleet.academy.attendance.domain.SessionWorkflow;
+import com.athleet.academy.attendance.domain.StaffAttendance;
 import com.athleet.academy.attendance.dto.AttendanceDtos.MarkRequest;
 import com.athleet.academy.attendance.dto.AttendanceDtos.MarkResponse;
 import com.athleet.academy.attendance.dto.AttendanceDtos.SaveSessionRequest;
@@ -18,6 +19,7 @@ import com.athleet.academy.attendance.dto.AttendanceDtos.SessionSummary;
 import com.athleet.academy.attendance.dto.AttendanceDtos.TransitionRequest;
 import com.athleet.academy.attendance.repository.AttendanceMarkRepository;
 import com.athleet.academy.attendance.repository.AttendanceSessionRepository;
+import com.athleet.academy.attendance.repository.StaffAttendanceRepository;
 import com.athleet.academy.center.domain.Batch;
 import com.athleet.academy.center.domain.Center;
 import com.athleet.academy.center.domain.ActiveStatus;
@@ -63,6 +65,8 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>{@code ATTENDANCE} VIEW: read within scope. MANAGE: mark and submit (only batches the caller coaches,
  *       unless they also hold {@code ATTENDANCE_APPROVAL}).</li>
+ *   <li>Marking and submitting also need the caller on the ground: a staff shift of their own at the batch's class on
+ *       the session date. Everyone else can only review.</li>
  *   <li>{@code ATTENDANCE_APPROVAL} MANAGE: approve, reject, reopen. A submitter cannot approve their own session
  *       unless they hold academy-wide (head office) scope.</li>
  * </ul>
@@ -83,11 +87,12 @@ public class SessionAttendanceService {
     private final AttendanceClock clock;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
+    private final StaffAttendanceRepository shifts;
 
     public SessionAttendanceService(AccessService access, AttendanceSessionRepository sessions, AttendanceMarkRepository marks,
                                     BatchRepository batches, CenterRepository centers, StudentRepository students,
                                     AttendanceConfigService config, AttendanceClock clock, AuditService audit,
-                                    ApplicationEventPublisher events) {
+                                    ApplicationEventPublisher events, StaffAttendanceRepository shifts) {
         this.access = access;
         this.sessions = sessions;
         this.marks = marks;
@@ -98,6 +103,7 @@ public class SessionAttendanceService {
         this.clock = clock;
         this.audit = audit;
         this.events = events;
+        this.shifts = shifts;
     }
 
     // ---------------------------------------------------------------- reads
@@ -172,6 +178,7 @@ public class SessionAttendanceService {
     public SessionDetail save(UUID orgId, UUID batchId, LocalDate date, SaveSessionRequest req) {
         OrgAccess a = access.require(orgId, AppModule.ATTENDANCE, AccessLevel.MANAGE);
         Batch batch = loadBatch(a, batchId, true);
+        requireOnGround(a, batch, date);
         AttendanceConfig cfg = config.forOrganization(orgId);
         AttendanceSession s = sessions.findByBatchIdAndSessionDate(batchId, date).orElse(null);
         Instant now = clock.now();
@@ -202,6 +209,7 @@ public class SessionAttendanceService {
         OrgAccess a = access.require(orgId, AppModule.ATTENDANCE, AccessLevel.MANAGE);
         AttendanceSession s = loadSession(a, sessionId);
         Batch batch = loadBatch(a, s.getBatchId(), true);
+        requireOnGround(a, batch, s.getSessionDate());
         checkVersion(s, req.version());
         SessionWorkflow.next(s.getStatus(), SessionAction.SUBMIT);
         if (s.getStatus() == SessionStatus.DRAFT) {
@@ -367,12 +375,13 @@ public class SessionAttendanceService {
                     return new MarkResponse(st.getId(), st.getStudentNo(), name, m == null ? null : m.getStatus(),
                             m == null ? null : m.getRemark());
                 }).toList();
-        boolean canMark = a.can(AppModule.ATTENDANCE, AccessLevel.MANAGE) && coachOk(a, batch);
+        boolean mayMark = a.can(AppModule.ATTENDANCE, AccessLevel.MANAGE) && coachOk(a, batch);
+        boolean canMark = mayMark && onGround(a, batch, date);
         boolean selfBlocked = s != null && a.userId().equals(s.getSubmittedBy()) && !a.allCenters();
         boolean canReview = s != null && s.getStatus().pending() && a.can(AppModule.ATTENDANCE_APPROVAL, AccessLevel.MANAGE) && !selfBlocked;
         return new SessionDetail(s == null ? null : s.getId(), s == null ? null : s.getVersion(), batch.getCenterId(), batch.getId(),
                 batch.getName(), date, s == null ? null : s.getStatus(), s == null ? null : s.getReviewReason(),
-                editable && canMark, editable && canMark, canReview, rows);
+                editable && canMark, editable && canMark, canReview, editable && mayMark && !canMark, rows);
     }
 
     private Batch loadBatch(OrgAccess a, UUID batchId, boolean forMarking) {
@@ -388,6 +397,18 @@ public class SessionAttendanceService {
     /** Reviewers may mark any batch in scope; everyone else only batches they coach. */
     private static boolean coachOk(OrgAccess a, Batch b) {
         return a.can(AppModule.ATTENDANCE_APPROVAL, AccessLevel.MANAGE) || b.getCoachUserIds().contains(a.userId());
+    }
+
+    private boolean onGround(OrgAccess a, Batch b, LocalDate date) {
+        return shifts.findByOrganizationIdAndUserIdAndWorkDateAndCenterId(a.organizationId(), a.userId(), date, b.getCenterId())
+                .stream().anyMatch(StaffAttendance::provesPresence);
+    }
+
+    private void requireOnGround(OrgAccess a, Batch b, LocalDate date) {
+        if (!onGround(a, b, date)) {
+            throw new BusinessRuleException("NOT_ON_GROUND",
+                    "Only staff on the ground can mark attendance. Punch in at this class for that day first.");
+        }
     }
 
     private AttendanceSession loadSession(OrgAccess a, UUID sessionId) {

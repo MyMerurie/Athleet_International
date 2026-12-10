@@ -13,7 +13,7 @@ import { useCanChangeSettings, useSaveSetting } from './shared';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-const GROUPS: { title: string; hint?: string; fields: { key: ColourKey; label: string }[] }[] = [
+const GROUPS: { title: string; tab?: string; hint?: string; fields: { key: ColourKey; label: string }[] }[] = [
   { title: 'Main page', fields: [{ key: 'pageBackground', label: 'Page background' }, { key: 'pageText', label: 'Page text' }] },
   { title: 'Page header', fields: [{ key: 'headerBackground', label: 'Header background' }, { key: 'headerText', label: 'Header text' }] },
   { title: 'Card header', fields: [{ key: 'cardHeaderBackground', label: 'Card header background' }, { key: 'cardHeaderText', label: 'Card header text' }] },
@@ -23,12 +23,12 @@ const GROUPS: { title: string; hint?: string; fields: { key: ColourKey; label: s
       { key: 'tabUnderline', label: 'Selected-tab underline' }],
   },
   {
-    title: 'Top bar and side navigation',
+    title: 'Top bar and side navigation', tab: 'Navigation',
     fields: [{ key: 'navHeaderBackground', label: 'Top bar background' }, { key: 'navHeaderText', label: 'Top bar text' },
       { key: 'navHeaderMenu', label: 'Top bar menu icons' }, { key: 'navBackground', label: 'Side navigation background' }],
   },
   {
-    title: 'Registration page', hint: 'Saved for the self-registration page, which is not available yet.',
+    title: 'Registration page', tab: 'Registration', hint: 'Saved for the self-registration page, which is not available yet.',
     fields: [{ key: 'registrationBackground', label: 'Registration background' }, { key: 'registrationText', label: 'Registration text' },
       { key: 'registrationHint', label: 'Registration hint text' }],
   },
@@ -119,6 +119,7 @@ export function AppearanceSettings() {
   const saved = access.settings.theme;
   const [draft, setDraft] = useState<BrandTheme>(saved);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [tab, setTab] = useState(0); // 0 is the font, then one per colour group
   const savedKey = JSON.stringify(saved);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setDraft(saved), [savedKey]);
@@ -127,7 +128,8 @@ export function AppearanceSettings() {
     : api.put(`/orgs/${orgId}/settings/theme`, draft)));
 
   const set = (key: ColourKey) => (v?: string) => setDraft((d) => ({ ...d, [key]: v }));
-  const invalid = GROUPS.some((g) => g.fields.some((f) => draft[f.key] && !HEX.test(draft[f.key]!)));
+  const badGroup = (g: (typeof GROUPS)[number]) => g.fields.some((f) => draft[f.key] && !HEX.test(draft[f.key]!));
+  const invalid = GROUPS.some(badGroup);
   const effective = (key: ColourKey | 'white') => {
     if (key === 'white') return '#FFFFFF';
     const v = draft[key];
@@ -137,35 +139,48 @@ export function AppearanceSettings() {
     && getContrastRatio(effective(p.text), effective(p.on)) < 3).map((p) => p.label);
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2}>
       {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
-      <TextField select label="Font family" value={draft.fontFamily ?? 'ROBOTO'} disabled={!canChange} sx={{ maxWidth: 280 }}
-        onChange={(e) => setDraft((d) => ({ ...d, fontFamily: e.target.value === 'ROBOTO' ? undefined : (e.target.value as FontFamily) }))}>
-        {(Object.keys(FONTS) as FontFamily[]).map((f) => <MenuItem key={f} value={f}>{FONTS[f].label}</MenuItem>)}
-      </TextField>
+      <Tabs value={tab} onChange={(_, t) => setTab(t)} variant="scrollable" scrollButtons="auto" aria-label="Colour groups">
+        <Tab label="Font" />
+        {GROUPS.map((g) => (
+          // A mistyped colour on a tab that is not open would otherwise leave Save disabled with no visible reason.
+          <Tab key={g.title} label={badGroup(g) ? `${g.tab ?? g.title} (fix)` : g.tab ?? g.title}
+            sx={badGroup(g) ? { color: 'error.main' } : undefined} />
+        ))}
+      </Tabs>
 
-      {GROUPS.map((g) => (
-        <Box key={g.title}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{g.title}</Typography>
-          <Underline width={28} sx={{ mt: 0.5, mb: g.hint ? 1 : 2 }} />
-          {g.hint && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{g.hint}</Typography>}
-          <Grid container spacing={2}>
-            {g.fields.map((f) => (
-              <Grid key={f.key} size={{ xs: 12, sm: 6, xl: 4 }}>
-                <ColourField label={f.label} value={draft[f.key]} fallback={DEFAULT_COLOURS[f.key]} disabled={!canChange} onChange={set(f.key)} />
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-      ))}
-
-      <Box aria-label="Preview" role="group">
-        <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Preview</Typography>
-        <Underline width={28} sx={{ mt: 0.5, mb: 2 }} />
-        <ThemeProvider theme={buildTheme(draft)}>
-          <PreviewBody />
-        </ThemeProvider>
-      </Box>
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          {tab === 0 && (
+            <TextField select label="Font family" value={draft.fontFamily ?? 'ROBOTO'} disabled={!canChange} sx={{ maxWidth: 320 }}
+              onChange={(e) => setDraft((d) => ({ ...d, fontFamily: e.target.value === 'ROBOTO' ? undefined : (e.target.value as FontFamily) }))}>
+              {(Object.keys(FONTS) as FontFamily[]).map((f) => <MenuItem key={f} value={f}>{FONTS[f].label}</MenuItem>)}
+            </TextField>
+          )}
+          {GROUPS.map((g, index) => tab === index + 1 && (
+            <Stack key={g.title} spacing={2}>
+              {g.hint && <Typography variant="body2" color="text.secondary">{g.hint}</Typography>}
+              {g.fields.map((f) => (
+                <ColourField key={f.key} label={f.label} value={draft[f.key]} fallback={DEFAULT_COLOURS[f.key]}
+                  disabled={!canChange} onChange={set(f.key)} />
+              ))}
+            </Stack>
+          ))}
+        </Grid>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <Box aria-label="Preview" role="group">
+            <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Preview</Typography>
+            <Underline width={28} sx={{ mt: 0.5, mb: 2 }} />
+            {/* Drawn small so the colours, preview and Save fit on one screen. */}
+            <Box sx={{ zoom: { lg: 0.68 } }}>
+            <ThemeProvider theme={buildTheme(draft)}>
+              <PreviewBody />
+            </ThemeProvider>
+            </Box>
+          </Box>
+        </Grid>
+      </Grid>
 
       {hardToRead.length > 0 && <Alert severity="warning">Hard to read with these colours: {hardToRead.join(', ')}.</Alert>}
       {canChange && (

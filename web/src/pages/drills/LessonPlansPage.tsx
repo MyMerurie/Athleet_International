@@ -12,8 +12,7 @@ import { api, errorMessage } from '../../api/client';
 import type { LessonPlanStatus, LessonPlanSummary, Page } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import {
-  ConfirmDialog, EmptyState, FilterPopover, PageHeader, Segmented, SquarePagination, StatusPill, TableCard, useDebounced,
-} from '../../components/common';
+  ConfirmDialog, EmptyState, FilterPopover, PageHeader, Segmented, SquarePagination, StatusPill, TableCard, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { CopyPlanDialog, DrillTabs, formatMinutes, usePlanOptions, useRefreshPlans } from './planShared';
@@ -151,12 +150,14 @@ export function LessonPlansPage() {
             onChange={(e) => setDraft({ ...draft, centerId: e.target.value, batchId: '' })}>
             <MenuItem value="">All</MenuItem>
             {classes.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+            {emptyOption(classes, `No ${centerLabel.toLowerCase()} set up yet`, options)}
           </TextField>
         )}
         <TextField select label="Batch" value={draft.batchId} disabled={!draftClass} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
           onChange={(e) => setDraft({ ...draft, batchId: e.target.value })}>
           <MenuItem value="">All</MenuItem>
           {draftClass?.batches.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+          {emptyOption(draftClass?.batches, `No batches in this ${centerLabel.toLowerCase()} yet`, options)}
         </TextField>
         <TextField label="From" type="date" value={draft.from} InputLabelProps={{ shrink: true }}
           onChange={(e) => setDraft({ ...draft, from: e.target.value })} />

@@ -322,7 +322,7 @@ public class AdminReportService {
             for (LocalDate d : days) {
                 TrackerCell c = cells.get(d);
                 // A dash alone would read as the start of a formula, so a day without a mark is left empty.
-                line.add(c == null ? "" : c.pending() ? c.code() + " (not approved)" : c.code());
+                line.add(c == null ? "" : "R".equals(c.code()) ? "R (rejected)" : c.pending() ? c.code() + " (not approved)" : c.code());
             }
             csv.line(line);
         }

@@ -2,7 +2,7 @@ import { MenuItem, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useCenterOptions } from '../../components/options';
-import { StatusPill, type Tone } from '../../components/common';
+import { StatusPill, emptyOption, type Tone } from '../../components/common';
 import type { MarkStatus, SessionStatus } from '../../api/types';
 
 export function isoDate(d: Date) {
@@ -69,6 +69,7 @@ export function CenterSelect({ orgId, label, value, onChange, size, width = 200 
     <TextField select size={size} label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ width }}>
       <MenuItem value="">All</MenuItem>
       {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+      {emptyOption(centers.data, `No ${label.toLowerCase()} set up yet`, centers)}
     </TextField>
   );
 }

@@ -40,6 +40,9 @@ export function StudentMonthPanel({ studentId }: { studentId: string }) {
             <Stat label="Absent" value={d.absent} color={BRAND.red} />
             <Stat label="Attendance" value={`${d.percent}%`} color={BRAND.primary} />
           </Stack>
+          <Typography variant="body2" color="text.secondary">
+            Counted by day, including sessions awaiting approval. Rejected sessions are not counted.
+          </Typography>
           {!d.days.length ? <Typography color="text.secondary">No attendance recorded this month.</Typography> : (
             <Table size="small">
               <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Batch</TableCell><TableCell>Attendance</TableCell><TableCell>Session</TableCell></TableRow></TableHead>

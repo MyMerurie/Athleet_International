@@ -8,7 +8,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { api, errorMessage, saveFile } from '../../api/client';
 import type { ReportOptions } from '../../api/types';
-import { EmptyState, HeaderButton, PageHeader, Panel } from '../../components/common';
+import { EmptyState, HeaderButton, PageHeader, Panel, emptyOption } from '../../components/common';
 import { useOrg } from '../../org/OrgContext';
 import { BRAND, TINT } from '../../theme';
 
@@ -64,9 +64,9 @@ export function useExport(path: string, query: Record<string, string | undefined
   return { run: () => run.mutate(), busy: run.isPending, alert };
 }
 
-export function Select({ label, value, onChange, options, all = 'All', width, disabled }: {
+export function Select({ label, value, onChange, options, all = 'All', width, disabled, empty, loading = false }: {
   label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[];
-  all?: string | null; width?: number; disabled?: boolean;
+  all?: string | null; width?: number; disabled?: boolean; empty?: string; loading?: boolean;
 }) {
   // A value that is not offered (options still loading) would make MUI warn, so it shows as unset.
   const known = value === '' || options.some((o) => o.value === value);
@@ -75,6 +75,7 @@ export function Select({ label, value, onChange, options, all = 'All', width, di
       sx={width ? { width: { xs: '100%', sm: width }, flexShrink: 0 } : undefined} fullWidth={!width}>
       {all !== null && <MenuItem value="">{all}</MenuItem>}
       {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+      {emptyOption(options, empty ?? `No ${label.toLowerCase()} to choose from yet`, { isLoading: loading, isError: false })}
     </TextField>
   );
 }

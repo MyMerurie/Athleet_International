@@ -59,7 +59,8 @@ function Filters({ keys, values, onChange }: { keys: FilterKey[]; values: Values
               onChange={(v) => set({ centerId: v, batchId: '' })} />;
           case 'batch': {
             const batches = batchesFor(o, get('centerId'));
-            return <Select key={key} label="Batch" value={get('batchId')} options={named(batches)} disabled={!batches.length}
+            return <Select key={key} label="Batch" value={get('batchId')} options={named(batches)} loading={options.isLoading}
+              empty={get('centerId') || o?.classes.length === 1 ? `No batches in this ${centerLabel.toLowerCase()} yet` : `Choose a ${centerLabel.toLowerCase()} first`}
               onChange={(v) => set({ batchId: v })} />;
           }
           case 'staff':

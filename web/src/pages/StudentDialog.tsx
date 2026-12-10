@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
 import type { Student, StudentConfig } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { Underline, clean, useForm } from '../components/common';
+import { Underline, clean, useForm, emptyOption } from '../components/common';
 import { BLOOD_GROUPS, countryCodes, useBatchOptions, useCenterOptions } from '../components/options';
 
 /** Small heading that splits a long form into sections. */
@@ -122,6 +122,7 @@ export function StudentDialog({ open, student, onClose }: { open: boolean; stude
                 <Select labelId="student-center-label" label={centerLabel} value={f.values.centerId}
                   onChange={(e) => f.setValues((s) => ({ ...s, centerId: e.target.value, batchIds: [] }))}>
                   {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                  {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet. Add one first.`, centers)}
                 </Select>
               </FormControl>
             </Grid>
@@ -131,6 +132,7 @@ export function StudentDialog({ open, student, onClose }: { open: boolean; stude
                 <Select multiple labelId="student-batch-label" label="Batch" value={f.values.batchIds}
                   onChange={(e) => f.set('batchIds')(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}>
                   {(batches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+                  {emptyOption(batches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, batches)}
                 </Select>
               </FormControl>
             </Grid>

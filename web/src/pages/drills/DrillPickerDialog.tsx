@@ -9,7 +9,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../../api/client';
 import type { DrillSummary, Page } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
-import { EmptyState, SearchBox, SquarePagination, useDebounced } from '../../components/common';
+import { EmptyState, SearchBox, SquarePagination, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { useCategories } from './shared';
@@ -47,6 +47,7 @@ export function DrillPickerDialog({ chosen, full, onAdd, onClose }: {
             {(categories.data ?? []).map((c) => (
               <MenuItem key={c.id} value={c.id} sx={{ pl: 2 + (c.level - 1) * 2 }}>{c.name}</MenuItem>
             ))}
+            {emptyOption(categories.data, 'No categories yet. Add them under Settings → Activity Categories.', categories)}
           </TextField>
         </Stack>
         {full && <Alert severity="info" sx={{ mb: 2 }}>The plan has reached its limit of drills.</Alert>}

@@ -449,6 +449,7 @@ export interface SessionDetail {
   editable: boolean;
   canSubmit: boolean;
   canReview: boolean;
+  needsPunchIn: boolean;
   marks: SessionMark[];
 }
 
@@ -525,6 +526,7 @@ export interface LiveSessionRow {
   present: number;
   absent: number;
   total: number;
+  staffOnGround: boolean;
 }
 
 export interface LiveGroup {

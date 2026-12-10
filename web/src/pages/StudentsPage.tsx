@@ -12,8 +12,7 @@ import { api, errorMessage } from '../api/client';
 import type { Page, Student, StudentStatus, StudentSummary } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import {
-  EmptyState, FilterPopover, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard, useDebounced,
-} from '../components/common';
+  EmptyState, FilterPopover, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard, useDebounced, emptyOption } from '../components/common';
 import { useBatchOptions, useCenterOptions } from '../components/options';
 import { StudentDialog } from './StudentDialog';
 import { TagsDialog } from './StudentRecords';
@@ -59,6 +58,7 @@ function BatchesDialog({ student, onClose }: { student: Student | null; onClose:
             <InputLabel id="move-center-label">{centerLabel}</InputLabel>
             <Select labelId="move-center-label" label={centerLabel} value={current} onChange={(e) => { setCenterId(e.target.value); setBatchIds([]); }}>
               {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+              {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
             </Select>
           </FormControl>
           <FormControl>
@@ -66,6 +66,7 @@ function BatchesDialog({ student, onClose }: { student: Student | null; onClose:
             <Select multiple labelId="move-batch-label" label="Batch" value={selected}
               onChange={(e) => setBatchIds(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}>
               {(batches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+              {emptyOption(batches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, batches)}
             </Select>
           </FormControl>
         </Stack>
@@ -292,6 +293,7 @@ export function StudentsPage() {
           <TextField select label={centerLabel} value={draft.centerId} onChange={(e) => setDraft({ centerId: e.target.value, batchId: '' })}>
             <MenuItem value="">All</MenuItem>
             {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+            {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
           </TextField>
         )}
         <TextField select label="Batch" value={draft.batchId} disabled={!draftCenter}
@@ -299,6 +301,7 @@ export function StudentsPage() {
           onChange={(e) => setDraft({ ...draft, batchId: e.target.value })}>
           <MenuItem value="">All</MenuItem>
           {(draftBatches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+          {emptyOption(draftBatches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, draftBatches)}
         </TextField>
       </FilterPopover>
 

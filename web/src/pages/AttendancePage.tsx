@@ -4,7 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../api/client';
 import type { Page, SessionBatch, SessionSummary } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { EmptyState, PageHeader, Segmented, SquarePagination, TableCard } from '../components/common';
+import { EmptyState, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard } from '../components/common';
+import { MyAttendanceDialog } from '../components/MyAttendanceDialog';
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import { Loading } from '../App';
 import { SessionDialog } from './attendance/SessionDialog';
 import { StaffInOut } from './attendance/StaffInOut';
@@ -127,18 +129,25 @@ export function AttendancePage() {
   const { can } = useOrg();
   const approver = can('ATTENDANCE_APPROVAL', 'MANAGE');
   const [tab, setTab] = useState<AttTab>('mark');
+  const [punching, setPunching] = useState(false);
+  // Approvals and other people's shifts are a supervisor's job; a coach marks students and punches in for themselves.
   const tabs: { value: AttTab; label: string }[] = [
     { value: 'mark', label: 'Mark Students' },
-    ...(approver ? [{ value: 'approvals' as const, label: 'Approvals' }] : []),
-    { value: 'staff', label: 'Staff In/Out' },
+    ...(approver ? [{ value: 'approvals' as const, label: 'Approvals' }, { value: 'staff' as const, label: 'Staff In/Out' }] : []),
   ];
   return (
     <>
       <PageHeader title="Attendance" subtitle="Mark, approve and track attendance"
-        actions={<Segmented value={tab} options={tabs} onChange={setTab} />} />
+        actions={
+          <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" alignItems="center">
+            {tabs.length > 1 && <Segmented value={tab} options={tabs} onChange={setTab} />}
+            <HeaderButton icon={<AccessTimeOutlinedIcon />} onClick={() => setPunching(true)}>My attendance</HeaderButton>
+          </Stack>
+        } />
+      <MyAttendanceDialog open={punching} onClose={() => setPunching(false)} />
       {tab === 'mark' && <MarkStudents />}
       {tab === 'approvals' && approver && <Approvals />}
-      {tab === 'staff' && <StaffInOut />}
+      {tab === 'staff' && approver && <StaffInOut />}
     </>
   );
 }

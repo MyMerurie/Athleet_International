@@ -65,7 +65,10 @@ added later; they depend on core (and academy if needed), never the other way ro
 approval publishes `AttendanceSessionApproved` for after-commit listeners), staff in/out shifts (location recorded and
 flagged, never used to refuse a punch), per-organization `attendance_config`, and read-only live/tracker/student-month
 reports. Permissions: `ATTENDANCE` (view; MANAGE marks and submits, only batches the user coaches unless they also hold
-`ATTENDANCE_APPROVAL`) and `ATTENDANCE_APPROVAL` (approve, reject, reopen, correct punches). "Today" is Asia/Kolkata
+`ATTENDANCE_APPROVAL`) and `ATTENDANCE_APPROVAL` (approve, reject, reopen, correct punches). Marking and submitting
+also need the caller on the ground: their own staff shift at the batch's class on the session date (a shift they added
+for themselves does not count). Tracker and student month totals count by day, including sessions awaiting approval, and
+leave out rejected sessions. "Today" is Asia/Kolkata
 (`AttendanceClock`).
 
 ### Inside each feature package

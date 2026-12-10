@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
 import type { Batch, Center, DayOfWeek, Page, Staff } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { ConfirmDialog, CountPill, EmptyState, StatusPill, clean, useForm } from '../components/common';
+import { ConfirmDialog, CountPill, EmptyState, StatusPill, clean, useForm, emptyOption } from '../components/common';
 import { byWeekday, countryCodes } from '../components/options';
 
 const CENTER_EMPTY = {
@@ -225,6 +225,7 @@ export function BatchDialog({ open, centerId, batch, onClose }: { open: boolean;
                     })}
                   </Box>
                 )}>
+                {emptyOption(coaches, `No active staff can coach here yet. Add them under Staff.`, staff)}
                 {coaches.map((s) => (
                   <MenuItem key={s.userId} value={s.userId}>
                     <Checkbox size="small" checked={v.coachUserIds.includes(s.userId)} />

@@ -132,6 +132,9 @@ public class AttendanceReportService {
         List<StaffAttendance> todayShifts = shifts.findByOrganizationIdInAndWorkDateOrderByInAtAsc(orgNames.keySet(), today).stream()
                 .filter(s -> centerScope.all() || centerScope.contains(s.getCenterId())).toList();
 
+        Set<UUID> staffedCenterIds = todayShifts.stream().filter(StaffAttendance::provesPresence)
+                .map(StaffAttendance::getCenterId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+
         Set<UUID> userIds = new HashSet<>();
         todays.forEach(b -> userIds.addAll(b.getCoachUserIds()));
         todayShifts.forEach(s -> userIds.add(s.getUserId()));
@@ -164,7 +167,8 @@ public class AttendanceReportService {
                 AttendanceSession s = sessionByBatch.get(b.getId());
                 long[] c = s == null ? new long[3] : counts.getOrDefault(s.getId(), new long[3]);
                 List<String> coaches = b.getCoachUserIds().stream().map(id -> userNames.getOrDefault(id, "")).sorted().toList();
-                return new LiveSessionRow(b.getId(), b.getName(), coaches, s == null ? null : s.getStatus(), c[0], c[1], c[0] + c[1] + c[2]);
+                return new LiveSessionRow(b.getId(), b.getName(), coaches, s == null ? null : s.getStatus(), c[0], c[1], c[0] + c[1] + c[2],
+                        staffedCenterIds.contains(b.getCenterId()));
             }).toList();
 
             Map<UUID, List<StaffAttendance>> shiftsByUser = groupShifts.stream()
@@ -225,19 +229,18 @@ public class AttendanceReportService {
         Page<Student> result = students.search(orgId, ss, centerId, batchId, Text.likePattern(search),
                 Pages.of(page, size, null, Map.of(), Sort.by("firstName").and(Sort.by("id"))));
         List<UUID> ids = result.getContent().stream().map(Student::getId).toList();
-        // per day: [present in any session, any session not approved yet, approved session exists, present in an approved session]
+        // per day, ignoring rejected sessions: [present in any, any session counted, any still awaiting approval]
         Map<UUID, Map<LocalDate, boolean[]>> perStudent = new HashMap<>();
         if (!ids.isEmpty()) {
             for (Object[] row : marks.forStudents(orgId, ids, from, to)) {
                 MarkStatus ms = (MarkStatus) row[2];
                 if (ms == null) continue;
                 boolean[] cell = perStudent.computeIfAbsent((UUID) row[0], k -> new HashMap<>())
-                        .computeIfAbsent((LocalDate) row[1], k -> new boolean[4]);
-                boolean approved = row[3] == SessionStatus.APPROVED;
+                        .computeIfAbsent((LocalDate) row[1], k -> new boolean[3]);
+                if (row[3] == SessionStatus.REJECTED) continue; // the day still shows, as "R"
                 cell[0] |= ms == MarkStatus.PRESENT;
-                cell[1] |= !approved;
-                cell[2] |= approved;
-                cell[3] |= approved && ms == MarkStatus.PRESENT;
+                cell[1] = true;
+                cell[2] |= row[3] != SessionStatus.APPROVED;
             }
         }
         return new TrackerGrid("STUDENT", from, to, days, result.getContent().stream().map(s -> {
@@ -247,12 +250,14 @@ public class AttendanceReportService {
             for (LocalDate d : days) {
                 boolean[] c = mine.get(d);
                 if (c == null) continue;
-                // The cell shows every mark (faded while not approved); the totals count approved sessions only, so a
-                // draft, submitted or rejected session never changes a student's official attendance.
-                cells.add(new TrackerCell(d, c[0] ? "P" : "A", c[1], null, null, null));
-                if (c[2]) {
-                    if (c[3]) present++; else absent++;
+                // The totals count exactly the P and A boxes in the row (faded while not approved). A day whose only
+                // sessions were rejected shows "R" and counts for neither.
+                if (!c[1]) {
+                    cells.add(new TrackerCell(d, "R", false, null, null, null));
+                    continue;
                 }
+                cells.add(new TrackerCell(d, c[0] ? "P" : "A", c[2], null, null, null));
+                if (c[0]) present++; else absent++;
             }
             String name = s.getLastName() == null ? s.getFirstName() : s.getFirstName() + " " + s.getLastName();
             return new TrackerRow(s.getId(), name, "#" + s.getStudentNo(), cells, present, absent, percent(present, present + absent));
@@ -306,10 +311,12 @@ public class AttendanceReportService {
         List<StudentDay> days = rows.stream().filter(r -> r[2] != null)
                 .map(r -> new StudentDay((LocalDate) r[1], batchNames.get((UUID) r[4]), (MarkStatus) r[2], (SessionStatus) r[3]))
                 .sorted(Comparator.comparing(StudentDay::date).thenComparing(d -> d.batchName() == null ? "" : d.batchName())).toList();
-        // The day list shows every mark with its session status; the summary counts approved sessions only (same as the tracker).
-        List<StudentDay> approved = days.stream().filter(d -> d.sessionStatus() == SessionStatus.APPROVED).toList();
-        long present = approved.stream().filter(d -> d.status() == MarkStatus.PRESENT).count();
-        long absent = approved.size() - present;
+        // The list shows every mark with its session status. The summary counts like the tracker: once per day, present
+        // if present in any session that day, rejected sessions left out.
+        Map<LocalDate, Boolean> attended = days.stream().filter(d -> d.sessionStatus() != SessionStatus.REJECTED)
+                .collect(Collectors.toMap(StudentDay::date, d -> d.status() == MarkStatus.PRESENT, Boolean::logicalOr));
+        long present = attended.values().stream().filter(Boolean::booleanValue).count();
+        long absent = attended.size() - present;
         String name = s.getLastName() == null ? s.getFirstName() : s.getFirstName() + " " + s.getLastName();
         return new StudentMonth(s.getId(), name, ym.toString(), present, absent, percent(present, present + absent), days);
     }

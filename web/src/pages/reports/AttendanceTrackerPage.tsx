@@ -21,6 +21,18 @@ const dayLabel = (iso: string) => iso.split('-').reverse().join('-');
 
 function Mark({ cell }: { cell?: TrackerCell }) {
   if (!cell) return <>-</>;
+  if (cell.code === 'R') {
+    return (
+      <Tooltip title="Rejected, not counted">
+        <Box role="img" aria-label="Rejected, not counted" sx={{
+          width: 32, height: 32, mx: 'auto', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#fff',
+          bgcolor: BRAND.orange, fontSize: 14, fontWeight: 700,
+        }}>
+          R
+        </Box>
+      </Tooltip>
+    );
+  }
   const present = cell.code === 'P';
   const text = `${present ? 'Present' : 'Absent'}${cell.pending ? ' (not approved yet)' : ''}`;
   return (
@@ -104,14 +116,15 @@ export function AttendanceTrackerPage() {
             onChange={(v) => change(() => { setCenterId(v); setBatchId(''); })} />
           <Select width={150} label="Status" value={status} all={null} onChange={(v) => change(() => setStatus(v))}
             options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'DEREGISTERED', label: 'Deregistered' }]} />
-          <Select width={160} label="Batch" value={batchId} options={named(batches)} disabled={!batches.length}
+          <Select width={160} label="Batch" value={batchId} options={named(batches)} loading={options.isLoading}
+            empty={centerId || options.data?.classes.length === 1 ? `No batches in this ${centerLabel.toLowerCase()} yet` : `Choose a ${centerLabel.toLowerCase()} first`}
             onChange={(v) => change(() => setBatchId(v))} />
           <RoundButton title="Choose date range" tone="add" onClick={(e) => setRangeEl(e.currentTarget)}>
             <CalendarMonthOutlinedIcon fontSize="small" />
           </RoundButton>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ px: 3, py: 1.5 }}>
-          {fmtDate(range.from)} to {fmtDate(range.to)} · totals count approved sessions; faded marks are not approved yet
+          {fmtDate(range.from)} to {fmtDate(range.to)} · totals include faded marks awaiting approval; rejected days (R) are not counted
         </Typography>
         {report.isError ? <Alert severity="error" sx={{ mx: 3, mb: 3 }}>{errorMessage(report.error)}</Alert>
           : !data ? <Loading />

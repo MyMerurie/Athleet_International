@@ -168,6 +168,8 @@ function NewMessageWizard({
                   options={studentsQuery.data?.items ?? []}
                   getOptionLabel={(s) => `${s.firstName} ${s.lastName ?? ''} (#${s.studentNo})`.trim()}
                   value={selectedStudents}
+                  loading={studentsQuery.isLoading}
+                  noOptionsText="No students to message"
                   onChange={(_, v) => setSelectedStudents(v)}
                   renderInput={(p) => <TextField {...p} label="Students" placeholder="Select students" />}
                 />
@@ -178,6 +180,8 @@ function NewMessageWizard({
                   getOptionKey={(s) => s.id}
                   isOptionEqualToValue={(a, b) => a.id === b.id}
                   value={selectedStaff}
+                  loading={staffQuery.isLoading}
+                  noOptionsText="No staff to message"
                   onChange={(_, v) => setSelectedStaff(v)}
                   renderInput={(p) => <TextField {...p} label="Staff" placeholder="Select staff" />}
                 />

@@ -334,7 +334,7 @@ public class AdminReportQueries {
               from attendance_mark m
               join attendance_session a on a.id = m.session_id
               join picked p on p.id = m.student_id
-              where a.organization_id = :orgId and a.status = 'APPROVED' and m.status is not null
+              where a.organization_id = :orgId and a.status <> 'REJECTED' and m.status is not null
                 and a.session_date between cast(:from as date) and cast(:to as date)
               group by m.student_id, a.session_date
             )

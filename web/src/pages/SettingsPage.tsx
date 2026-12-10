@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import {
-  Alert, Button, ButtonBase, Divider, FormControlLabel, Grid2 as Grid, MenuItem, Stack, Switch, TextField, Typography,
+  Alert, Box, Button, ButtonBase, FormControlLabel, Grid2 as Grid, MenuItem, Stack, Switch, TextField,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
@@ -20,7 +20,7 @@ import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettin
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
 import { useOrg } from '../org/OrgContext';
-import { HeaderButton, PageHeader, Panel, SectionCard } from '../components/common';
+import { HeaderButton, PageHeader, Panel, SectionCard, Segmented } from '../components/common';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BRAND } from '../theme';
@@ -164,6 +164,7 @@ export function SettingsPage() {
   const [v, setV] = useState({ centerLabel: org.centerLabel, currency: org.currency, dateFormat: org.dateFormat });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [brandingTab, setBrandingTab] = useState<'GENERAL' | 'COLOURS'>('GENERAL');
   useEffect(() => setV({ centerLabel: org.centerLabel, currency: org.currency, dateFormat: org.dateFormat }), [org]);
 
   const save = useMutation({
@@ -179,13 +180,13 @@ export function SettingsPage() {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4, lg: 3 }}>
           <Panel sx={{ p: 1.5 }}>
-            <Stack spacing={0.75} component="nav" aria-label="Settings sections">
+            <Stack spacing={0.25} component="nav" aria-label="Settings sections">
               {sections.map((s) => {
                 const on = s.key === section;
                 return (
                   <ButtonBase key={s.key} onClick={() => setSection(s.key)} aria-current={on ? 'page' : undefined}
                     sx={{
-                      justifyContent: 'flex-start', gap: 1.5, px: 2, py: 1.25, borderRadius: '6px', fontSize: 14, textAlign: 'left',
+                      justifyContent: 'flex-start', gap: 1.5, px: 2, py: 0.75, borderRadius: '6px', fontSize: 14, textAlign: 'left',
                       bgcolor: on ? 'primary.main' : 'transparent', color: on ? 'primary.contrastText' : BRAND.text,
                       '& svg': { fontSize: 20 }, '&:hover': { bgcolor: (t) => (on ? t.palette.primary.main : alpha(t.palette.primary.main, 0.06)) },
                     }}>
@@ -197,7 +198,13 @@ export function SettingsPage() {
           </Panel>
         </Grid>
         <Grid size={{ xs: 12, md: 8, lg: 9 }}>
-          <SectionCard title={sections.find((s) => s.key === section)!.label}>
+          <SectionCard title={sections.find((s) => s.key === section)!.label}
+            // A long section scrolls inside its card, so the section list and page title stay put.
+            bodySx={{ maxHeight: { md: 'max(320px, calc(100vh - 322px))' }, overflowY: { md: 'auto' } }}
+            action={section === 'BRANDING' && (
+              <Segmented value={brandingTab} onChange={setBrandingTab}
+                options={[{ value: 'GENERAL', label: 'General' }, { value: 'COLOURS', label: 'Colours and font' }]} />
+            )}>
               {section === 'ATTENDANCE' ? <AttendanceConfigForm manage={manage} />
                 : section === 'UNIQUE_ID' ? <UniqueIdForm manage={manage} />
                 : section === 'NOTIFICATIONS' ? <NotificationSettingsSection orgId={orgId} manage={manage} />
@@ -212,6 +219,9 @@ export function SettingsPage() {
                 : section === 'DASHBOARD' ? <DashboardSettings />
                 : section === 'BOOTSTRAP_ADMIN' ? <BootstrapAdminSettings />
                 : (
+                <>
+                <Box hidden={brandingTab !== 'COLOURS'}><AppearanceSettings /></Box>
+                <Box hidden={brandingTab !== 'GENERAL'}>
                 <Grid container spacing={2}>
                   {msg && <Grid size={12}><Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert></Grid>}
                   <Grid size={{ xs: 12, sm: 4 }}>
@@ -230,12 +240,9 @@ export function SettingsPage() {
                       onChange={(e) => setV({ ...v, centerLabel: e.target.value })} inputProps={{ maxLength: 30 }} />
                   </Grid>
                   {manage && <Grid size={12}><Button variant="contained" disabled={save.isPending} onClick={() => save.mutate()}>Save</Button></Grid>}
-                  <Grid size={12}>
-                    <Divider sx={{ my: 1.5 }} />
-                    <Typography sx={{ fontSize: 17, fontWeight: 700, mb: 2 }}>Colours and font</Typography>
-                    <AppearanceSettings />
-                  </Grid>
                 </Grid>
+                </Box>
+                </>
               )}
           </SectionCard>
         </Grid>

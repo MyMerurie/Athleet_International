@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead,
-  TableRow, TextField, Typography,
+  TableRow, TextField, Typography, MenuItem,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '../api/client';
 import type { FileResponse, MyDay } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import { Loading } from '../App';
+import { useCenterOptions } from './options';
+import { emptyOption } from './common';
 
 function deviceId() {
   let id = localStorage.getItem('athleet.deviceId');
@@ -34,8 +36,14 @@ function currentPosition(): Promise<{ latitude: number; longitude: number; accur
   });
 }
 
-export function MyAttendanceDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { orgId, fmtDate, fmtDateTime } = useOrg();
+export function MyAttendanceDialog({ open, onClose, defaultCenterId }: { open: boolean; onClose: () => void; defaultCenterId?: string }) {
+  const { orgId, access, centerLabel, fmtDate, fmtDateTime } = useOrg();
+  const centers = useCenterOptions(orgId);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Staff tied to one class punch there automatically; everyone else says where they are.
+  const pickCenter = !access.centerId;
+  const wanted = picked ?? defaultCenterId ?? '';
+  const centerId = centers.data?.some((c) => c.id === wanted) ? wanted : '';
   const qc = useQueryClient();
   const base = `/orgs/${orgId}/attendance/staff`;
   const [selfie, setSelfie] = useState<File | null>(null);
@@ -69,7 +77,7 @@ export function MyAttendanceDialog({ open, onClose }: { open: boolean; onClose: 
       const pos = await currentPosition();
       const common = { clientId: a.clientId, selfieFileId: selfie ? a.fileId : undefined, ...(pos ?? {}) };
       return kind === 'in'
-        ? api.post(`${base}/me/punch-in`, { ...common, deviceId: deviceId(), phoneType: (navigator.platform || navigator.userAgent).slice(0, 60) })
+        ? api.post(`${base}/me/punch-in`, { ...common, centerId: pickCenter && centerId ? centerId : undefined, deviceId: deviceId(), phoneType: (navigator.platform || navigator.userAgent).slice(0, 60) })
         : api.post(`${base}/me/punch-out`, { ...common, tasksAccomplished: tasks.trim() || undefined });
     },
     onSuccess: () => {
@@ -78,13 +86,14 @@ export function MyAttendanceDialog({ open, onClose }: { open: boolean; onClose: 
       qc.invalidateQueries({ queryKey: ['att-me-today', orgId] });
       qc.invalidateQueries({ queryKey: ['att-staff', orgId] });
       qc.invalidateQueries({ queryKey: ['att-live', orgId] });
+      qc.invalidateQueries({ queryKey: ['att-session', orgId] });
     },
     onError: (e) => setError(errorMessage(e)),
   });
 
   const needSelfie = !!d?.config.selfieRequired && !selfie;
   const needTasks = !!open_ && !!d?.config.tasksOnOut && !tasks.trim();
-  const close = () => { setError(null); onClose(); };
+  const close = () => { setError(null); setPicked(null); onClose(); };
 
   return (
     <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
@@ -94,8 +103,19 @@ export function MyAttendanceDialog({ open, onClose }: { open: boolean; onClose: 
           <Stack spacing={2} sx={{ mt: 1 }}>
             {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
             <Alert severity={open_ ? 'success' : 'info'}>
-              {open_ ? `You are punched in since ${fmtDateTime(open_.inAt)}.` : 'You are not punched in.'}
+              {open_
+                ? `You are punched in${open_.centerName ? ` at ${open_.centerName}` : ''} since ${fmtDateTime(open_.inAt)}.`
+                : 'You are not punched in.'}
             </Alert>
+            {!open_ && pickCenter && (
+              <TextField select label={centerLabel} value={centerId} onChange={(e) => setPicked(e.target.value)}
+                helperText={`Choose the ${centerLabel.toLowerCase()} you are at, to mark student attendance there`}
+                SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
+                <MenuItem value="">Not at a {centerLabel.toLowerCase()}</MenuItem>
+                {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
+              </TextField>
+            )}
             <Stack spacing={1}>
               <Typography variant="body2">
                 Selfie{d.config.selfieRequired ? ' (required)' : ' (optional)'}

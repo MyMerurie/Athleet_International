@@ -113,6 +113,11 @@ public class StaffAttendance extends BaseEntity {
         this.correctionReason = reason;
     }
 
+    /** Whether this shift shows the person was at the class: a shift someone added for themselves does not. */
+    public boolean provesPresence() {
+        return !(source == PunchSource.ADMIN && userId.equals(correctedBy));
+    }
+
     public UUID getOrganizationId() { return organizationId; }
     public UUID getUserId() { return userId; }
     public UUID getCenterId() { return centerId; }

@@ -14,8 +14,7 @@ import { api, errorMessage, saveFile } from '../../api/client';
 import type { AgeBand, AssessmentReport, Gender, Leaderboard } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import {
-  EmptyState, HeaderButton, PageHeader, SearchBox, Segmented, SquarePagination, TableCard, useDebounced,
-} from '../../components/common';
+  EmptyState, HeaderButton, PageHeader, SearchBox, Segmented, SquarePagination, TableCard, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { GENDER_LABEL, GradeBadge, Rank, reading } from './grades';
@@ -38,6 +37,7 @@ function Pick({ label, value, onChange, options, any, width = 170 }: {
       onChange={(e) => onChange(e.target.value === 'ALL' ? '' : e.target.value)}>
       {any && <MenuItem value="ALL">{any}</MenuItem>}
       {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+      {emptyOption(options, `No ${label.toLowerCase()} in this report yet`)}
     </TextField>
   );
 }

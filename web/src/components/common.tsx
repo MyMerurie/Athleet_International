@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent, type ReactElement, type ReactNode
 import {
   Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, InputAdornment,
   Paper, Popover, Stack, TextField, Tooltip, Typography, useTheme, type SxProps, type Theme,
+  MenuItem,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import SearchIcon from '@mui/icons-material/Search';
@@ -306,6 +307,21 @@ export function EmptyState({ text, icon }: { text: string; icon?: ReactNode }) {
       </Box>
       <Typography>{text}</Typography>
     </Stack>
+  );
+}
+
+/* ---------- dropdowns ---------- */
+
+/**
+ * Put after a dropdown's items: with nothing to list, it says so (and what to do) instead of opening as an empty box.
+ * Pass the query that fills the list so "still loading" and "failed" are not reported as "none".
+ */
+export function emptyOption(list: readonly unknown[] | undefined, text: string, query?: { isLoading: boolean; isError: boolean }) {
+  if (list?.length) return null;
+  return (
+    <MenuItem key="empty" disabled sx={{ whiteSpace: 'normal', fontStyle: 'italic', fontSize: 14, '&.Mui-disabled': { opacity: 0.8 } }}>
+      {query?.isLoading ? 'Loading…' : query?.isError ? 'Could not load this list. Close and try again.' : text}
+    </MenuItem>
   );
 }
 

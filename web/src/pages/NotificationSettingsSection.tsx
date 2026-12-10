@@ -46,10 +46,13 @@ export function NotificationSettingsSection({ orgId, manage }: { orgId: string; 
 
   return (
     <Stack spacing={2}>
-      <Alert severity="info">
+      {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
+      {/* Focusable so the list can be scrolled from the keyboard even when its fields are disabled. */}
+      <Box tabIndex={0} role="region" aria-label="Notification list"
+        sx={{ maxHeight: { md: 'max(280px, calc(100vh - 425px))' }, overflowY: { md: 'auto' }, pr: { md: 1.5 } }}>
+      <Alert severity="info" sx={{ mb: 2 }}>
         Email and SMS delivery are currently running in placeholder mode. Toggles and message templates are saved per organization.
       </Alert>
-      {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
       <Stack divider={<Divider />} spacing={2}>
         {items.map((item, idx) => (
           <Box key={item.key}>
@@ -104,6 +107,7 @@ export function NotificationSettingsSection({ orgId, manage }: { orgId: string; 
           </Box>
         ))}
       </Stack>
+      </Box>
       {manage && (
         <Box>
           <Button variant="contained" disabled={save.isPending} onClick={() => save.mutate()}>

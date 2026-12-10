@@ -25,6 +25,8 @@ public interface StaffAttendanceRepository extends JpaRepository<StaffAttendance
 
     boolean existsByOrganizationIdAndUserIdAndWorkDateAndOutAtIsNull(UUID orgId, UUID userId, LocalDate workDate);
 
+    List<StaffAttendance> findByOrganizationIdAndUserIdAndWorkDateAndCenterId(UUID orgId, UUID userId, LocalDate workDate, UUID centerId);
+
     List<StaffAttendance> findByOrganizationIdAndUserIdAndWorkDateBetweenOrderByInAtAsc(UUID orgId, UUID userId, LocalDate from, LocalDate to);
 
     List<StaffAttendance> findByOrganizationIdInAndWorkDateOrderByInAtAsc(Collection<UUID> orgIds, LocalDate workDate);

@@ -114,6 +114,9 @@ public class StaffService {
         Role current = requireAuthorityOver(m, a);
         Role role = validRole(orgId, req, a);
         if (!role.getId().equals(current.getId())) {
+            if (m.getUserId().equals(a.userId())) {
+                throw new BusinessRuleException("SELF_ROLE_CHANGE", "You cannot change your own role.");
+            }
             requireAnotherOwner(m, current);
         }
         AppUser user = users.findById(m.getUserId()).orElseThrow();

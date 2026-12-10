@@ -9,7 +9,7 @@ import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import { useMutation } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../../api/client';
 import type { CompetitionMaster, CompetitionResult } from '../../api/types';
-import { ConfirmDialog, CountPill, EmptyState, TableCard, clean, useForm } from '../../components/common';
+import { ConfirmDialog, CountPill, EmptyState, TableCard, clean, useForm, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { useOrg } from '../../org/OrgContext';
 import { BRAND } from '../../theme';
@@ -60,13 +60,16 @@ function ResultDialog({ studentId, master, result, onClose }: {
           <TextField select label="Sport" required value={v.sport}
             onChange={(e) => f.setValues({ ...v, sport: e.target.value, levelId: '', rankId: '' })}>
             {sports.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+            {emptyOption(sports, 'No sports set up yet. Add levels and ranks in Settings.')}
           </TextField>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField select label="Level" required disabled={!v.sport} {...f.field('levelId')}>
               {levels.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+              {emptyOption(levels, 'No levels for this sport yet')}
             </TextField>
             <TextField select label="Rank" required disabled={!v.sport} {...f.field('rankId')}>
               {ranks.map((r) => <MenuItem key={r.id} value={r.id}>{r.label} · {r.points} pts</MenuItem>)}
+              {emptyOption(ranks, 'No ranks for this sport yet')}
             </TextField>
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

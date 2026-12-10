@@ -12,11 +12,12 @@ import type { Page, Staff } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import {
   ConfirmDialog, EmptyState, FilterPopover, KeyValueList, PageHeader, Segmented, SquarePagination, StatusPill,
-  TableCard, clean, useDebounced, useForm,
-} from '../components/common';
+  TableCard, clean, useDebounced, useForm, emptyOption } from '../components/common';
 import { countryCodes, useAssignableRoles, useCenterOptions } from '../components/options';
 import { roleTypeLabel } from './RolesPage';
 import { plural } from './ClassesPage';
+import { useAuth } from '../auth/AuthContext';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
 
@@ -36,6 +37,8 @@ function StaffDialog({ open, staff, onClose }: { open: boolean; staff?: Staff; o
   const [error, setError] = useState<string | null>(null);
   const roles = useAssignableRoles(orgId);
   const centers = useCenterOptions(orgId);
+  const { user } = useAuth();
+  const self = !!staff && staff.userId === user?.id;
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +85,7 @@ function StaffDialog({ open, staff, onClose }: { open: boolean; staff?: Staff; o
         <Typography variant="overline" color="text.secondary">Role</Typography>
         <Grid container spacing={2} sx={{ mb: 2, mt: 0 }}>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <TextField select label="Role Type" required value={f.values.roleType} disabled={!allCenters}
+            <TextField select label="Role Type" required value={f.values.roleType} disabled={!allCenters || self}
               onChange={(e) => f.setValues((s) => ({ ...s, roleType: e.target.value, roleId: '' }))}>
               <MenuItem value="HEAD_OFFICE">Head Office</MenuItem>
               <MenuItem value="CLUSTER">Cluster</MenuItem>
@@ -90,14 +93,17 @@ function StaffDialog({ open, staff, onClose }: { open: boolean; staff?: Staff; o
             </TextField>
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <TextField select label="Role" required {...f.field('roleId')}>
+            <TextField select label="Role" required {...f.field('roleId')} disabled={self}
+              helperText={f.errors.roleId ?? (self ? 'You cannot change your own role' : undefined)}>
               {typeRoles.map((r) => <MenuItem key={r.id} value={r.id}>{r.name}</MenuItem>)}
+              {emptyOption(typeRoles, 'No roles of this type. Add one under Roles.', roles)}
             </TextField>
           </Grid>
           {f.values.roleType === 'CENTER' && (
             <Grid size={{ xs: 12, sm: 4 }}>
               <TextField select label={centerLabel} required {...f.field('centerId')} disabled={!!access.centerId}>
                 {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet. Add one first.`, centers)}
               </TextField>
             </Grid>
           )}
@@ -112,6 +118,7 @@ function StaffDialog({ open, staff, onClose }: { open: boolean; staff?: Staff; o
                       {ids.map((id) => <Chip key={id} size="small" label={(centers.data ?? []).find((c) => c.id === id)?.name ?? '…'} />)}
                     </Box>
                   )}>
+                  {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet. Add one first.`, centers)}
                   {(centers.data ?? []).map((c) => (
                     <MenuItem key={c.id} value={c.id}>
                       <Checkbox size="small" checked={clusterIds.includes(c.id)} />
@@ -181,6 +188,7 @@ export function StaffPage() {
   const { orgId, can, centerLabel, access, allCenters } = useOrg();
   const qc = useQueryClient();
   const manage = can('STAFF', 'MANAGE');
+  const { user } = useAuth();
   const [status, setStatus] = useState<'ACTIVE' | 'DEREGISTERED'>('ACTIVE');
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
@@ -259,11 +267,22 @@ export function StaffPage() {
                               <EditOutlinedIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
-                          <Tooltip title="Deregister">
-                            <IconButton size="small" aria-label={`Deregister ${s.firstName}`} onClick={() => setDereg(s)} sx={{ color: BRAND.red, ml: 1 }}>
-                              <PersonRemoveOutlinedIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          {s.userId === user?.id ? (
+                            // The server refuses this too; the lock says why before anyone tries.
+                            <Tooltip title="You cannot deregister yourself">
+                              <Box component="span" sx={{ ml: 1, display: 'inline-block' }}>
+                                <IconButton size="small" aria-label="You cannot deregister yourself" disabled>
+                                  <LockOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </Box>
+                            </Tooltip>
+                          ) : (
+                            <Tooltip title="Deregister">
+                              <IconButton size="small" aria-label={`Deregister ${s.firstName}`} onClick={() => setDereg(s)} sx={{ color: BRAND.red, ml: 1 }}>
+                                <PersonRemoveOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                         </>
                       )}
                     </TableCell>
@@ -281,6 +300,7 @@ export function StaffPage() {
         <TextField select label={centerLabel} value={draftCenter} onChange={(e) => setDraftCenter(e.target.value)}>
           <MenuItem value="">All</MenuItem>
           {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+          {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
         </TextField>
       </FilterPopover>
 

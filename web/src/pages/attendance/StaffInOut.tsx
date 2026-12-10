@@ -7,7 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, errorMessage, isStale } from '../../api/client';
 import type { Page, Shift, ShiftDetail } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
-import { EmptyState, SquarePagination, StatusPill, TableCard } from '../../components/common';
+import { EmptyState, SquarePagination, StatusPill, TableCard, emptyOption } from '../../components/common';
 import { BRAND } from '../../theme';
 import { Loading } from '../../App';
 import { CenterSelect, addDays, fromLocalInput, today, toLocalInput, useStaffOptions } from './shared';
@@ -49,6 +49,7 @@ function ShiftEditDialog({ open, shift, onClose }: { open: boolean; shift?: Shif
             <TextField select label="Staff" value={userId} onChange={(e) => setUserId(e.target.value)}
               error={staff.isError} helperText={staff.isError ? errorMessage(staff.error) : undefined}>
               {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.name}</MenuItem>)}
+              {emptyOption(staff.data, 'No active staff yet. Add them under Staff.', staff)}
             </TextField>
           )}
           <TextField type="datetime-local" label="In" value={inAt} onChange={(e) => setInAt(e.target.value)} InputLabelProps={{ shrink: true }} />
@@ -145,6 +146,7 @@ export function StaffInOut() {
             <TextField select label="Staff" value={userId} onChange={(e) => reset(setUserId)(e.target.value)} sx={{ width: 200 }}>
               <MenuItem value="">All</MenuItem>
               {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.name}</MenuItem>)}
+              {emptyOption(staff.data, 'No active staff yet', staff)}
             </TextField>
           </Stack>
         }

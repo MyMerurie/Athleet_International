@@ -8,7 +8,8 @@ import { api, errorMessage, isStale } from '../../api/client';
 import type { MarkStatus, SessionDetail } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import { Loading } from '../../App';
-import { MarkChip, StatusChip } from './shared';
+import { MarkChip, StatusChip, today } from './shared';
+import { MyAttendanceDialog } from '../../components/MyAttendanceDialog';
 import { BRAND } from '../../theme';
 
 /** Present / Absent as two pill buttons (green / red when chosen). */
@@ -31,13 +32,14 @@ type Marks = Record<string, { status?: MarkStatus; remark: string }>;
 
 /** One batch's session for a date: mark and submit (coach), or review it (approver). */
 export function SessionDialog({ batchId, date, onClose }: { batchId: string | null; date: string; onClose: () => void }) {
-  const { orgId, can, fmtDate } = useOrg();
+  const { orgId, can, fmtDate, centerLabel } = useOrg();
   const qc = useQueryClient();
   const base = `/orgs/${orgId}/attendance`;
   const [marks, setMarks] = useState<Marks>({});
   const [error, setError] = useState<string | null>(null);
   const [reasonFor, setReasonFor] = useState<'reject' | 'reopen' | null>(null);
   const [reason, setReason] = useState('');
+  const [punching, setPunching] = useState(false);
 
   const q = useQuery({
     queryKey: ['att-session', orgId, batchId, date],
@@ -104,6 +106,16 @@ export function SessionDialog({ batchId, date, onClose }: { batchId: string | nu
             {d.reviewReason && (d.status === 'REJECTED' || d.status === 'DRAFT') && (
               <Alert severity="warning">{d.status === 'REJECTED' ? 'Rejected' : 'Sent back'}: {d.reviewReason}</Alert>
             )}
+            {d.needsPunchIn && (date === today() ? (
+              <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => setPunching(true)}>Punch in</Button>}>
+                Only staff on the ground can mark attendance. Punch in at this {centerLabel.toLowerCase()} to start.
+              </Alert>
+            ) : (
+              <Alert severity="info">
+                You were not punched in at this {centerLabel.toLowerCase()} on {fmtDate(d.date)}, so you cannot mark it.
+                A supervisor can add your shift under Staff In/Out.
+              </Alert>
+            ))}
             {canEdit && (
               <Button size="small" sx={{ alignSelf: 'flex-start' }}
                 onClick={() => setMarks((m) => Object.fromEntries(d.marks.map((r) => [r.studentId, { remark: m[r.studentId]?.remark ?? '', status: 'PRESENT' as MarkStatus }])))}>
@@ -168,6 +180,7 @@ export function SessionDialog({ batchId, date, onClose }: { batchId: string | nu
           </>
         )}
       </DialogActions>
+      {d && <MyAttendanceDialog open={punching} onClose={() => setPunching(false)} defaultCenterId={d.centerId} />}
     </Dialog>
   );
 }
