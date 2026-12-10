@@ -23,6 +23,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-10.02',
+    changes: [
+      { type: 'Improved', module: 'DASHBOARD', text: 'The Gender Ratio chart on the home page is larger and easier to read.' },
+    ],
+  },
+  {
     id: '2026-12-10.01',
     changes: [
       { type: 'New', text: 'After an update, a "What\'s new" list shows what changed. You can reopen it from the menu under your initial.' },
