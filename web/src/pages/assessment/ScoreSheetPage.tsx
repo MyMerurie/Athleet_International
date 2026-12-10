@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Table, TableBody,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TableBody,
   TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -21,6 +21,7 @@ import { BRAND } from '../../theme';
 import { useRefreshAssessments } from './AssessmentDialog';
 import { sheetStatus } from './AssessmentRunPage';
 import { ScoreImportDialog } from './ScoreImportDialog';
+import { Table } from '../../components/Table';
 
 /** What is typed into one cell. */
 interface Entry {

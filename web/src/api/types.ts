@@ -40,6 +40,8 @@ export interface Me {
   lastName?: string;
   email?: string;
   platformAdmin: boolean;
+  /** The newest release notes this person has closed. */
+  lastSeenRelease?: string;
 }
 
 export interface TokenResponse {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
-  Grid2 as Grid, IconButton, MenuItem, Popover, Stack, Table, TableBody, TableCell,
+  Grid2 as Grid, IconButton, MenuItem, Popover, Stack, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -29,6 +29,7 @@ import {
 } from '../components/common';
 import { Loading } from '../App';
 import { today } from './attendance/shared';
+import { Table } from '../components/Table';
 
 const STATUS_LABEL: Record<ExpenseStatus, string> = {
   PENDING: 'Pending',
@@ -849,7 +850,7 @@ export function ExpensePage() {
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {fmtDate(row.expenseDate)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-primary>
                       <Stack direction="row" spacing={0.75} alignItems="center">
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{row.title}</Typography>
                         {row.receiptUrl && (

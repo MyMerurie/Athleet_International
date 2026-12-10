@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { Loading } from '../../App';
 import { MarkChip, StatusChip, today } from './shared';
 import { MyAttendanceDialog } from '../../components/MyAttendanceDialog';
 import { BRAND } from '../../theme';
+import { Table } from '../../components/Table';
 
 /** Present / Absent as two pill buttons (green / red when chosen). */
 function MarkToggle({ value, onChange }: { value?: MarkStatus; onChange: (v: MarkStatus) => void }) {
@@ -107,7 +108,7 @@ export function SessionDialog({ batchId, date, onClose }: { batchId: string | nu
               <Alert severity="warning">{d.status === 'REJECTED' ? 'Rejected' : 'Sent back'}: {d.reviewReason}</Alert>
             )}
             {d.needsPunchIn && (date === today() ? (
-              <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => setPunching(true)}>Punch in</Button>}>
+              <Alert severity="info" action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => setPunching(true)}>Punch in</Button>}>
                 Only staff on the ground can mark attendance. Punch in at this {centerLabel.toLowerCase()} to start.
               </Alert>
             ) : (
@@ -131,8 +132,8 @@ export function SessionDialog({ batchId, date, onClose }: { batchId: string | nu
                     return (
                       <TableRow key={r.studentId}>
                         <TableCell>{r.studentNo}</TableCell>
-                        <TableCell>{r.studentName}</TableCell>
-                        <TableCell>
+                        <TableCell data-primary>{r.studentName}</TableCell>
+                        <TableCell data-keep>
                           {canEdit
                             ? <MarkToggle value={m?.status} onChange={(v) => setMark(r.studentId, { status: v })} />
                             : <MarkChip status={r.status} />}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useOrg } from '../../org/OrgContext';
 import { ConfirmDialog, EmptyState, SquarePagination, Underline } from '../../components/common';
 import { Loading } from '../../App';
 import { useCanChangeSettings, type Message } from './shared';
+import { Table } from '../../components/Table';
 
 const MAX = 20000;
 const PAGE_SIZE = 10;

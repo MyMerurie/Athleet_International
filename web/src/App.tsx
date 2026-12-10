@@ -38,6 +38,7 @@ import { TableReportPage } from './pages/reports/TableReportPage';
 import { AttendanceTrackerPage } from './pages/reports/AttendanceTrackerPage';
 import { ReportsOnly } from './pages/reports/shared';
 import { FeesPage } from './pages/FeesPage';
+import { LaptopOnly } from './components/LaptopOnly';
 
 export function Loading() {
   return (
@@ -69,12 +70,12 @@ export function App() {
         <Route path="students/:studentId" element={<StudentProfilePage />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="classes" element={<ClassesPage />} />
-        <Route path="roles" element={<RolesPage />} />
-        <Route path="staff" element={<StaffPage />} />
-        <Route path="messaging" element={<MessagingPage />} />
-        <Route path="posts" element={<PostsPage />} />
+        <Route path="roles" element={<LaptopOnly title="Roles"><RolesPage /></LaptopOnly>} />
+        <Route path="staff" element={<LaptopOnly title="Staff"><StaffPage /></LaptopOnly>} />
+        <Route path="messaging" element={<LaptopOnly title="Messaging"><MessagingPage /></LaptopOnly>} />
+        <Route path="posts" element={<LaptopOnly title="Posts"><PostsPage /></LaptopOnly>} />
         <Route path="request" element={<RequestPage />} />
-        <Route path="expense" element={<ExpensePage />} />
+        <Route path="expense" element={<LaptopOnly title="Expense"><ExpensePage /></LaptopOnly>} />
         <Route path="assessment" element={<AssessmentPage />} />
         <Route path="assessment/tests" element={<TestBankPage />} />
         <Route path="assessment/tests/:testId" element={<TestDetailPage />} />
@@ -91,7 +92,7 @@ export function App() {
         <Route path="coaching-drills/lesson-plans/new" element={<LessonPlanEditorPage />} />
         <Route path="coaching-drills/lesson-plans/:planId" element={<LessonPlanPage />} />
         <Route path="coaching-drills/lesson-plans/:planId/edit" element={<LessonPlanEditorPage />} />
-        <Route path="fees" element={<FeesPage />} />
+        <Route path="fees" element={<LaptopOnly title="Fees"><FeesPage /></LaptopOnly>} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="profile" element={<AcademyProfilePage />} />
         <Route path="soon/:module" element={<ComingSoonPage />} />

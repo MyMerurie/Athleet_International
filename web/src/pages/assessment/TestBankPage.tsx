@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, IconButton, Link, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
+  Alert, Box, Button, IconButton, Link, Stack, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -17,6 +17,7 @@ import {
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { TestDialog, useRefreshTestBank } from './dialogs';
+import { Table } from '../../components/Table';
 
 const PAGE_SIZE = 10;
 type StatusTab = 'ALL' | TestStatus;

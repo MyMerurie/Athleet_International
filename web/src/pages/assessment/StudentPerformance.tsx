@@ -1,4 +1,4 @@
-import { Alert, Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Stack, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
 import { api, errorMessage } from '../../api/client';
@@ -7,6 +7,7 @@ import { useOrg } from '../../org/OrgContext';
 import { EmptyState, Panel, SectionCard, StatusPill, type Tone } from '../../components/common';
 import { Loading } from '../../App';
 import { GradeBadge } from './grades';
+import { Table } from '../../components/Table';
 
 const TREND: Record<Trend, { label: string; tone: Tone }> = {
   BETTER: { label: 'Better', tone: 'green' },

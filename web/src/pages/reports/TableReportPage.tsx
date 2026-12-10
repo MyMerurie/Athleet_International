@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LoginIcon from '@mui/icons-material/Login';
@@ -17,6 +17,7 @@ import { useOrg } from '../../org/OrgContext';
 import { BRAND, TINT } from '../../theme';
 import { findReport, type FilterKey, type ReportInfo } from './catalog';
 import { FigureCard, ReportHeader, Select, batchesFor, named, plain, useExport, useReportOptions } from './shared';
+import { Table } from '../../components/Table';
 
 const SIZE = 25;
 /** Columns of long text get room; short codes and numbers stay on one line. */
@@ -211,6 +212,7 @@ function Report({ report }: { report: ReportInfo }) {
                       <TableRow key={n} hover>
                         {data.columns.map((c, i) => (
                           <TableCell key={c.label} align={centred(c.kind)}
+                            data-primary={i === Math.max(0, data.columns.findIndex((x) => x.label.includes('Name'))) || undefined}
                             sx={{
                               ...(i === 0 && { '&&': { pl: 3 } }), overflowWrap: 'break-word', minWidth: MIN_WIDTH[c.label],
                               ...(UNBROKEN.has(c.label) && { whiteSpace: 'nowrap' }),

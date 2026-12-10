@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography,
+  Alert, Box, Button, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -13,6 +13,7 @@ import { useOrg } from '../../org/OrgContext';
 import { ConfirmDialog, HeaderButton, PageHeader, Panel, StatusPill, TableCard, type Tone } from '../../components/common';
 import { Loading } from '../../App';
 import { AssessmentDialog, useRefreshAssessments } from './AssessmentDialog';
+import { Table } from '../../components/Table';
 
 export function sheetStatus(b: { status: string; started: boolean }): { label: string; tone: Tone } {
   if (b.status === 'COMPLETED') return { label: 'Completed', tone: 'green' };

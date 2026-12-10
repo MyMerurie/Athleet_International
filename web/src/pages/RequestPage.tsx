@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
-  Grid2 as Grid, IconButton, MenuItem, Stack, Tab, Table, TableBody, TableCell,
+  Grid2 as Grid, IconButton, MenuItem, Stack, Tab, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -22,6 +22,9 @@ import {
   StatusPill, TypeChip, useDebounced, type Tone,
 } from '../components/common';
 import { Loading } from '../App';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
+import { useIsPhone } from '../components/useIsPhone';
 
 const STATUS_LABEL: Record<RequestStatus, string> = {
   PENDING: 'Pending',
@@ -721,6 +724,7 @@ function ItemReviewDialog({
 }
 
 export function RequestPage() {
+  const phone = useIsPhone();
   const { orgId, access, can, centerLabel, fmtDate, fmtDateTime } = useOrg();
   const currency = access.organization.currency || 'INR';
   const canManage = can('REQUEST', 'MANAGE');
@@ -814,7 +818,12 @@ export function RequestPage() {
         subtitle="Review and approve expense, delete, and item requests"
       />
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5 }}>
+      {phone ? (
+        <PageTabs value={tab} onChange={setTab} options={[
+          { value: 'expenses', label: 'Expense Requests' }, { value: 'deletes', label: 'Delete Requests' },
+          { value: 'items', label: 'Raise Requests' },
+        ]} />
+      ) : <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5 }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)}>
           <Tab
             value="expenses"
@@ -828,7 +837,7 @@ export function RequestPage() {
           <Tab value="deletes" label="Delete Requests" />
           <Tab value="items" label="Raise Requests" />
         </Tabs>
-      </Box>
+      </Box>}
 
       {tab === 'expenses' && (
         <Panel>

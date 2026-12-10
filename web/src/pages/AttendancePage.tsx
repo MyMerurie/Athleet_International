@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../api/client';
 import type { Page, SessionBatch, SessionSummary } from '../api/types';
@@ -12,6 +12,8 @@ import { SessionDialog } from './attendance/SessionDialog';
 import { StaffInOut } from './attendance/StaffInOut';
 import { CenterSelect, StatusChip, today } from './attendance/shared';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
 
 const PAGE_SIZE = 10;
 
@@ -57,6 +59,7 @@ function MarkStudents() {
                   <TableCell align="center"><Count n={b.present} tone="green" /></TableCell>
                   <TableCell align="center"><Count n={b.absent} tone="red" /></TableCell>
                   <TableCell align="center">{b.sessionId ? b.total : '-'}</TableCell>
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">Open attendance</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -112,6 +115,7 @@ function Approvals() {
                   <TableCell align="center"><StatusChip status={s.status} /></TableCell>
                   <TableCell align="center"><Count n={s.present} tone="green" /></TableCell>
                   <TableCell align="center"><Count n={s.absent} tone="red" /></TableCell>
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">Open attendance</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -140,7 +144,7 @@ export function AttendancePage() {
       <PageHeader title="Attendance" subtitle="Mark, approve and track attendance"
         actions={
           <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" alignItems="center">
-            {tabs.length > 1 && <Segmented value={tab} options={tabs} onChange={setTab} />}
+            {tabs.length > 1 && <PageTabs value={tab} options={tabs} onChange={setTab} />}
             <HeaderButton icon={<AccessTimeOutlinedIcon />} onClick={() => setPunching(true)}>My attendance</HeaderButton>
           </Stack>
         } />

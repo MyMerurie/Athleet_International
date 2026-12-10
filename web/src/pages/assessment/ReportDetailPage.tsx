@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, IconButton, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
+  Alert, Box, IconButton, MenuItem, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -14,10 +14,12 @@ import { api, errorMessage, saveFile } from '../../api/client';
 import type { AgeBand, AssessmentReport, Gender, Leaderboard } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import {
-  EmptyState, HeaderButton, PageHeader, SearchBox, Segmented, SquarePagination, TableCard, useDebounced, emptyOption } from '../../components/common';
+  EmptyState, HeaderButton, PageHeader, SearchBox, SquarePagination, TableCard, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { GENDER_LABEL, GradeBadge, Rank, reading } from './grades';
+import { Table } from '../../components/Table';
+import { PageTabs } from '../../components/PageTabs';
 
 const PAGE_SIZE = 25;
 const OVERALL = 'overall';
@@ -237,7 +239,7 @@ export function ReportDetailPage() {
               {rows.map((x) => (
                 <TableRow key={x.studentId} hover>
                   <TableCell sx={{ pl: 3 }}><Rank rank={x.rank} /></TableCell>
-                  <TableCell>
+                  <TableCell data-primary>
                     <Typography variant="body2" fontWeight={500} component={RouterLink} to={`/org/${orgId}/students/${x.studentId}`}
                       sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: BRAND.primary } }}>
                       {x.name}
@@ -273,7 +275,7 @@ export function ReportDetailPage() {
           <PageHeader title={a.name} subtitle={`${fmtDate(a.startDate)} to ${fmtDate(a.endDate)} · ${a.tests.join(', ')}`}
             actions={(
               <>
-                <Segmented<View> value={view} onChange={(v) => setParams(v === 'report' ? {} : { view: v }, { replace: true })}
+                <PageTabs<View> value={view} onChange={(v) => setParams(v === 'report' ? {} : { view: v }, { replace: true })}
                   options={[{ value: 'report', label: 'Report' }, { value: 'leaderboard', label: 'Leaderboard' }]} />
                 {view === 'report' && (
                   <HeaderButton icon={<FileUploadOutlinedIcon />} disabled={exportCsv.isPending || !r.students.total}

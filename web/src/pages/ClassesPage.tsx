@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Button, IconButton, Menu, MenuItem, Table, TableBody, TableCell, TableHead, TableRow,
+  Alert, Button, IconButton, Menu, MenuItem, TableBody, TableCell, TableHead, TableRow,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -14,6 +14,7 @@ import {
 import { BatchDialog, BatchesDialog, ClassDialog } from './ClassDialogs';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
 
 const PAGE_SIZE = 10;
 

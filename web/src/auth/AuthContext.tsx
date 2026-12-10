@@ -8,6 +8,7 @@ interface AuthState {
   ready: boolean;
   login: (identifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  markReleaseSeen: (release: string) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -54,7 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [endSession]);
 
-  const value = useMemo(() => ({ user, ready, login, logout }), [user, ready, login, logout]);
+  const markReleaseSeen = useCallback((release: string) => {
+    setUser((u) => u && { ...u, lastSeenRelease: release });
+    // If saving fails the notes simply show again next time, which is no reason to interrupt anyone.
+    api.put('/auth/me/seen-release', { release }).catch(() => {});
+  }, []);
+
+  const value = useMemo(() => ({ user, ready, login, logout, markReleaseSeen }), [user, ready, login, logout, markReleaseSeen]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

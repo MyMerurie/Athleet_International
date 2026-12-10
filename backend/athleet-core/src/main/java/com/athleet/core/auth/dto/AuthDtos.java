@@ -23,7 +23,12 @@ public final class AuthDtos {
     public record TokenResponse(String accessToken, long expiresIn, MeResponse user) {
     }
 
-    public record MeResponse(UUID id, String firstName, String lastName, String email, boolean platformAdmin) {
+    public record MeResponse(UUID id, String firstName, String lastName, String email, boolean platformAdmin,
+            String lastSeenRelease) {
+    }
+
+    /** An id from the web app's release notes, e.g. 2026-12-10.01. */
+    public record SeenReleaseRequest(@NotBlank @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}\\.\\d{2}") String release) {
     }
 
     public record ChangePasswordRequest(

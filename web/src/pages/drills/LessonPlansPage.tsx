@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, IconButton, Link, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  Alert, IconButton, Link, MenuItem, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -16,6 +16,7 @@ import {
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { CopyPlanDialog, DrillTabs, formatMinutes, usePlanOptions, useRefreshPlans } from './planShared';
+import { Table } from '../../components/Table';
 
 const PAGE_SIZE = 20;
 type StatusTab = 'ALL' | LessonPlanStatus;

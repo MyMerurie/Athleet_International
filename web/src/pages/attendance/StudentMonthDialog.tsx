@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell, TableHead,
   TableRow, TextField, Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useOrg } from '../../org/OrgContext';
 import { Loading } from '../../App';
 import { MarkChip, StatusChip, today } from './shared';
 import { BRAND } from '../../theme';
+import { Table } from '../../components/Table';
 
 function Stat({ label, value, color }: { label: string; value: number | string; color: string }) {
   return (
@@ -51,7 +52,7 @@ export function StudentMonthPanel({ studentId }: { studentId: string }) {
                   <TableRow key={`${x.date}-${i}`}>
                     <TableCell>{fmtDate(x.date)}</TableCell>
                     <TableCell>{x.batchName}</TableCell>
-                    <TableCell><MarkChip status={x.status} /></TableCell>
+                    <TableCell data-keep><MarkChip status={x.status} /></TableCell>
                     <TableCell><StatusChip status={x.sessionStatus} /></TableCell>
                   </TableRow>
                 ))}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Popover, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Popover, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import GroupsIcon from '@mui/icons-material/Groups';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
@@ -13,6 +13,7 @@ import { useOrg } from '../../org/OrgContext';
 import { BRAND } from '../../theme';
 import { addDays, today } from '../attendance/shared';
 import { FigureCard, ReportHeader, Select, batchesFor, named, useExport, useReportOptions } from './shared';
+import { Table } from '../../components/Table';
 
 const SIZE = 25;
 const MAX_DAYS = 31;
@@ -147,7 +148,7 @@ export function AttendanceTrackerPage() {
                         return (
                           <TableRow key={r.id} hover>
                             <TableCell sx={{ pl: 3 }}>{data.page * data.size + i + 1}</TableCell>
-                            <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
+                            <TableCell data-primary sx={{ fontWeight: 500 }}>{r.name}</TableCell>
                             <TableCell>{r.age ?? '-'}</TableCell>
                             <TableCell>{r.studentNo}</TableCell>
                             <TableCell align="center"><StatusPill label={r.status} tone={r.status === 'Active' ? 'green' : 'grey'} /></TableCell>

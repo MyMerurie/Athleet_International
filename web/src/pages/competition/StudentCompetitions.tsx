@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Table, TableBody,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -14,6 +14,7 @@ import { Loading } from '../../App';
 import { useOrg } from '../../org/OrgContext';
 import { BRAND } from '../../theme';
 import { todayIso, useCompetitionMaster, useRefreshRecords, useStudentCompetitions } from './shared';
+import { Table } from '../../components/Table';
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -130,7 +131,7 @@ export function StudentCompetitionsTab({ studentId, manage }: { studentId: strin
             {items.map((r) => (
               <TableRow key={r.id} hover>
                 <TableCell sx={{ pl: 3, whiteSpace: 'nowrap' }}>{fmtDate(r.date)}</TableCell>
-                <TableCell>
+                <TableCell data-primary>
                   <Box sx={{ wordBreak: 'break-word', minWidth: 160 }}>
                     <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{r.name}</Typography>
                     {r.venue && <Typography variant="caption" color="text.secondary" display="block">{r.venue}</Typography>}

@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, errorMessage, fieldErrors } from '../../api/client';
 import type { LessonPlanDetail, LessonPlanOptions } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
-import { Segmented, emptyOption } from '../../components/common';
+import { emptyOption } from '../../components/common';
+import { PageTabs } from '../../components/PageTabs';
 
 /** Mirrors the API's limits. */
 export const MAX_PLAN_DRILLS = 30;
@@ -25,7 +26,7 @@ export function DrillTabs({ value }: { value: 'drills' | 'plans' }) {
   const base = `/org/${orgId}/coaching-drills`;
   return (
     <Box sx={{ mb: 3 }}>
-      <Segmented value={value} onChange={(v) => navigate(v === 'plans' ? `${base}/lesson-plans` : base)}
+      <PageTabs value={value} onChange={(v) => navigate(v === 'plans' ? `${base}/lesson-plans` : base)}
         options={[{ value: 'drills' as const, label: 'Drills' }, { value: 'plans' as const, label: 'Lesson Plans' }]} />
     </Box>
   );

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead,
+  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell, TableHead,
   TableRow, TextField, Typography, MenuItem,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useOrg } from '../org/OrgContext';
 import { Loading } from '../App';
 import { useCenterOptions } from './options';
 import { emptyOption } from './common';
+import { Table } from './Table';
 
 function deviceId() {
   let id = localStorage.getItem('athleet.deviceId');

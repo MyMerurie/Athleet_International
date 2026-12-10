@@ -133,6 +133,18 @@ academy's colour should show. Data colours (charts, KPI cards) keep their own co
 
 ---
 
+### Phones (narrower than 900px)
+
+| Component | Use it for |
+|---|---|
+| `Table` (`Table.tsx`) | Every table, instead of MUI's. Each row becomes a card headed by its first column; tapping shows the rest. `data-primary` picks a different heading cell, `data-keep` keeps a control visible, `phone="open"` is for editing grids |
+| `PageTabs` (`PageTabs.tsx`) | Switching between a page's views: pills on a laptop, a bottom bar with arrows on a phone. Filters that only narrow a list stay `Segmented` |
+| `LaptopOnly` (`LaptopOnly.tsx`) | A section that is not offered on phones: Roles, Staff, Expense, Posts, Fees, Messaging (set in `App.tsx`) |
+
+A row that opens something on click also needs a button for it on phones, because the first tap only opens the card.
+
+---
+
 ## 8. Screen patterns
 
 ### List screen

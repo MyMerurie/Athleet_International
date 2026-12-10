@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -13,6 +13,7 @@ import { ConfirmDialog, EmptyState, useForm } from '../../components/common';
 import { Loading } from '../../App';
 import { useOrg } from '../../org/OrgContext';
 import { MAX_POINTS, RowActions, moved, useCompetitionMaster, useRefreshRecords } from './shared';
+import { Table } from '../../components/Table';
 
 type Kind = 'levels' | 'ranks';
 type Entry = CompetitionLevel | CompetitionRank;

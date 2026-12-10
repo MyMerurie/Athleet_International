@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, IconButton, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
+  Alert, Box, Button, IconButton, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -19,6 +19,7 @@ import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { ParameterDialog, TestDialog, useRefreshTestBank } from './dialogs';
 import { useCanEditTestBank } from './TestBankPage';
+import { Table } from '../../components/Table';
 
 export function TestDetailPage() {
   const { orgId } = useOrg();

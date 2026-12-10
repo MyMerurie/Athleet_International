@@ -25,6 +25,11 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     @Query("update AppUser u set u.lastLoginAt = :at where u.id = :id")
     void recordLogin(UUID id, Instant at);
 
+    /** Only ever moves forward, so an old tab cannot bring back notes already closed. */
+    @Modifying
+    @Query("update AppUser u set u.lastSeenRelease = :release where u.id = :id and (u.lastSeenRelease is null or u.lastSeenRelease < :release)")
+    void recordSeenRelease(UUID id, String release);
+
     List<AppUser> findByPlatformAdminTrueAndStatusOrderByFirstNameAsc(com.athleet.core.iam.domain.UserStatus status);
 
     /** Other platform admins who are active and able to sign in (a password is set). */

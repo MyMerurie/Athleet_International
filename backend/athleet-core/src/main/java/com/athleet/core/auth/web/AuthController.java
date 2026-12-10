@@ -4,6 +4,7 @@ import com.athleet.core.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.athleet.core.auth.dto.AuthDtos.ForgotPasswordRequest;
 import com.athleet.core.auth.dto.AuthDtos.LoginRequest;
 import com.athleet.core.auth.dto.AuthDtos.MeResponse;
+import com.athleet.core.auth.dto.AuthDtos.SeenReleaseRequest;
 import com.athleet.core.auth.dto.AuthDtos.SetPasswordRequest;
 import com.athleet.core.auth.dto.AuthDtos.TokenResponse;
 import com.athleet.core.auth.service.AuthService;
@@ -19,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -67,6 +69,12 @@ public class AuthController {
     @GetMapping("/me")
     public MeResponse me() {
         return auth.me(currentUser.require());
+    }
+
+    @PutMapping("/me/seen-release")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void seenRelease(@Valid @RequestBody SeenReleaseRequest req) {
+        auth.recordSeenRelease(currentUser.require().id(), req.release());
     }
 
     @PostMapping("/change-password")

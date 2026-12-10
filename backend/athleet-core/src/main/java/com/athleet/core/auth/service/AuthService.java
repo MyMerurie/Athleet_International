@@ -123,6 +123,11 @@ public class AuthService {
     }
 
     @Transactional
+    public void recordSeenRelease(UUID userId, String release) {
+        users.recordSeenRelease(userId, release);
+    }
+
+    @Transactional
     public void revokeAllSessions(UUID userId) {
         refreshTokens.revokeAllForUser(userId, Instant.now());
     }
@@ -141,6 +146,7 @@ public class AuthService {
     }
 
     static MeResponse toMe(AppUser u) {
-        return new MeResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.isPlatformAdmin());
+        return new MeResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.isPlatformAdmin(),
+                u.getLastSeenRelease());
     }
 }

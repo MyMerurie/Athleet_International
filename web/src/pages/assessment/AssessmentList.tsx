@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, IconButton, Link, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  Alert, IconButton, Link, MenuItem, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -15,6 +15,7 @@ import {
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { AssessmentDialog, useRefreshAssessments } from './AssessmentDialog';
+import { Table } from '../../components/Table';
 
 const PAGE_SIZE = 10;
 type ProgressTab = 'ALL' | 'OPEN' | 'COMPLETED';

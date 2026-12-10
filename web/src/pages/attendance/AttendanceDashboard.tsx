@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Grid2 as Grid, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Alert, Box, Grid2 as Grid, MenuItem, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../../api/client';
@@ -11,6 +11,7 @@ import { EmptyState, Panel, SectionCard, Segmented, SquarePagination, StatusPill
 import { Loading } from '../../App';
 import { CenterSelect, StatusChip, addDays, today } from './shared';
 import { BRAND } from '../../theme';
+import { Table } from '../../components/Table';
 
 const STAFF_TONE: Record<'IN' | 'OUT' | 'NOT_IN', Tone> = { IN: 'green', OUT: 'grey', NOT_IN: 'orange' };
 const STAFF_LABEL = { IN: 'In', OUT: 'Out', NOT_IN: 'Not in' } as const;

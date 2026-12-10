@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid2 as Grid,
-  IconButton, InputLabel, Link, ListItemText, MenuItem, OutlinedInput, Select, Stack, Table, TableBody, TableCell,
+  IconButton, InputLabel, Link, ListItemText, MenuItem, OutlinedInput, Select, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -14,6 +14,7 @@ import type { Batch, Center, DayOfWeek, Page, Staff } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import { ConfirmDialog, CountPill, EmptyState, StatusPill, clean, useForm, emptyOption } from '../components/common';
 import { byWeekday, countryCodes } from '../components/options';
+import { Table } from '../components/Table';
 
 const CENTER_EMPTY = {
   name: '', code: '', contactName: '', contactCountryCode: '+91', contactPhone: '', contactEmail: '', sport: '',

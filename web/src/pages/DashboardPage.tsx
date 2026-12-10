@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Alert, Box, Grid2 as Grid, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
+  Alert, Box, Grid2 as Grid, LinearProgress, Stack, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
 import GroupsIcon from '@mui/icons-material/Groups';
 import BarChartIcon from '@mui/icons-material/BarChart';
@@ -11,12 +11,14 @@ import type { GeneralDashboard } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import { isPrimaryView } from '../components/Shell';
 import { Loading } from '../App';
-import { CountPill, EmptyState, PageHeader, Panel, SectionCard, Segmented } from '../components/common';
+import { CountPill, EmptyState, PageHeader, Panel, SectionCard } from '../components/common';
 import { BarChart, DonutChart } from '../components/charts';
 import { AttendanceDashboard } from './attendance/AttendanceDashboard';
 import { PerformanceDashboard } from './assessment/PerformanceDashboard';
 import { plural } from './ClassesPage';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
 
 type DashTab = 'HEADCOUNT' | 'UTILIZATION' | 'ATTENDANCE' | 'PERFORMANCE';
 
@@ -233,7 +235,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={SUBTITLE[tab]} actions={<Segmented value={tab} options={tabs} onChange={setTab} />} />
+      <PageHeader title="Dashboard" subtitle={SUBTITLE[tab]} actions={<PageTabs value={tab} options={tabs} onChange={setTab} />} />
       {tab === 'ATTENDANCE' ? <AttendanceDashboard />
         : tab === 'PERFORMANCE' ? <PerformanceDashboard />
         : isLoading ? <Loading />

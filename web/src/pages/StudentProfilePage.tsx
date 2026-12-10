@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Alert, Avatar, Box, Button, Chip, Grid2 as Grid, Link as MuiLink, Stack, Table, TableBody, TableCell, TableHead, TableRow,
+  Alert, Avatar, Box, Button, Chip, Grid2 as Grid, Link as MuiLink, Stack, TableBody, TableCell, TableHead, TableRow,
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -13,7 +13,7 @@ import { api, errorMessage } from '../api/client';
 import type { Student, StudentProfile, StudentStatus } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import {
-  EmptyState, HeaderButton, KeyValueList, PageHeader, Panel, SectionCard, Segmented, StatusPill, TableCard, TypeChip, type Tone,
+  EmptyState, HeaderButton, KeyValueList, PageHeader, Panel, SectionCard, StatusPill, TableCard, TypeChip, type Tone,
 } from '../components/common';
 import { Loading } from '../App';
 import { StudentDialog } from './StudentDialog';
@@ -25,6 +25,8 @@ import { BRAND } from '../theme';
 import { StudentPerformance } from './assessment/StudentPerformance';
 import { StudentCompetitionsTab } from './competition/StudentCompetitions';
 import { StudentRatingTab } from './competition/StudentRating';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
 
 const TABS = ['DETAILS', 'CONTACTS', 'TRAINING', 'ATTENDANCE', 'PERFORMANCE', 'COMPETITIONS', 'RATING', 'INJURIES', 'HISTORY'] as const;
 type ProfileTab = (typeof TABS)[number];
@@ -222,7 +224,7 @@ export function StudentProfilePage() {
       </Panel>
 
       <Box sx={{ mb: 3, overflowX: 'auto' }}>
-        <Segmented value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t, label: titleCase(t) }))} />
+        <PageTabs value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t, label: titleCase(t) }))} />
       </Box>
 
       {tab === 'DETAILS' && <Details s={s} centerLabel={centerLabel} />}

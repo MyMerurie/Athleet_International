@@ -40,6 +40,8 @@ import { DashboardSettings } from './settings/DashboardSettings';
 import { FeeSettingsSection } from './FeeSettingsSection';
 import { BootstrapAdminSettings } from './settings/BootstrapAdminSettings';
 import { useAuth } from '../auth/AuthContext';
+import { PageTabs } from '../components/PageTabs';
+import { useIsPhone } from '../components/useIsPhone';
 
 /** Common choices; the academy's saved currency is always offered too (the API accepts any 3-letter ISO code). */
 const CURRENCIES = ['INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD', 'GBP', 'USD'];
@@ -147,6 +149,7 @@ function UniqueIdForm({ manage }: { manage: boolean }) {
 }
 
 export function SettingsPage() {
+  const phone = useIsPhone();
   const { orgId, access, allCenters, can } = useOrg();
   const qc = useQueryClient();
   const org = access.organization;
@@ -178,7 +181,8 @@ export function SettingsPage() {
       <PageHeader title="Settings" subtitle="Configure how your academy works"
         actions={<HeaderButton icon={<StorefrontOutlinedIcon />} onClick={() => navigate('../profile', { relative: 'path' })}>Academy Profile</HeaderButton>} />
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 4, lg: 3 }}>
+        {phone ? <PageTabs value={section} onChange={setSection} options={sections.map((s) => ({ value: s.key, label: s.label }))} />
+          : <Grid size={{ xs: 12, md: 4, lg: 3 }}>
           <Panel sx={{ p: 1.5 }}>
             <Stack spacing={0.25} component="nav" aria-label="Settings sections">
               {sections.map((s) => {
@@ -196,7 +200,7 @@ export function SettingsPage() {
               })}
             </Stack>
           </Panel>
-        </Grid>
+        </Grid>}
         <Grid size={{ xs: 12, md: 8, lg: 9 }}>
           <SectionCard title={sections.find((s) => s.key === section)!.label}
             // A long section scrolls inside its card, so the section list and page title stay put.

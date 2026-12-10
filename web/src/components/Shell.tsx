@@ -24,6 +24,8 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import SportsOutlinedIcon from '@mui/icons-material/SportsOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
+import { WhatsNewDialog } from './WhatsNewDialog';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
@@ -204,6 +206,7 @@ function Layout({ access }: { access: MyAccess }) {
   const [bellEl, setBellEl] = useState<HTMLElement | null>(null);
   const [query, setQuery] = useState('');
   const [myAttendance, setMyAttendance] = useState(false);
+  const [releaseNotes, setReleaseNotes] = useState(false);
   const org = access.organization;
   const primary = isPrimaryView(access);
   const rank = { NONE: 0, VIEW: 1, MANAGE: 2 } as const;
@@ -301,6 +304,9 @@ function Layout({ access }: { access: MyAccess }) {
         <MenuItem onClick={() => { setMenuEl(null); setMyAttendance(true); }}>
           <ListItemIcon><AccessTimeIcon fontSize="small" /></ListItemIcon>My attendance
         </MenuItem>
+        <MenuItem onClick={() => { setMenuEl(null); setReleaseNotes(true); }}>
+          <ListItemIcon><CampaignOutlinedIcon fontSize="small" /></ListItemIcon>What's new
+        </MenuItem>
         {/* A platform admin always gets the list: it is where organizations and academies are added. */}
         {academies && (hasChoice(academies) || user?.platformAdmin) && (
           <MenuItem onClick={() => { setMenuEl(null); navigate('/organizations'); }}>
@@ -316,6 +322,7 @@ function Layout({ access }: { access: MyAccess }) {
       </Menu>
 
       <MyAttendanceDialog open={myAttendance} onClose={() => setMyAttendance(false)} />
+      <WhatsNewDialog showAll={releaseNotes} onCloseAll={() => setReleaseNotes(false)} />
 
       {/* Blurs the page behind the sidebar while it is open over it. */}
       <Box aria-hidden data-testid="sidebar-backdrop" sx={{

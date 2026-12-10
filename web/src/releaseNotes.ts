@@ -1,0 +1,43 @@
+import type { AccessLevel, AppModule } from './api/types';
+
+/**
+ * What users read in the "What's new" pop-up. Add to this with every push that changes something they can notice
+ * (see CLAUDE.md). Newest release first.
+ *
+ * Write for the person using the app, not for developers. "{class}" becomes the academy's own word for a class.
+ */
+export interface ReleaseChange {
+  type: 'New' | 'Improved' | 'Fixed';
+  text: string;
+  /** Shown only to people whose role has this part of the app. Leave out for changes everyone sees. */
+  module?: AppModule;
+  /** Set to MANAGE for changes only people who can edit that part will notice. */
+  level?: AccessLevel;
+}
+
+export interface Release {
+  /** The release date plus a two-digit counter, e.g. 2026-12-10.01. Never reuse or reorder. */
+  id: string;
+  changes: ReleaseChange[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    id: '2026-12-10.01',
+    changes: [
+      { type: 'New', text: 'After an update, a "What\'s new" list shows what changed. You can reopen it from the menu under your initial.' },
+      { type: 'New', text: 'On a phone, lists are shown as cards. Tap a card to see all of its details.' },
+      { type: 'New', text: 'On a phone, move between the sections of a page with the arrows at the bottom of the screen.' },
+      { type: 'New', module: 'ATTENDANCE', level: 'MANAGE', text: 'On a phone, mark attendance with large Present and Absent buttons on each student\'s card.' },
+      { type: 'Improved', text: 'Sign in with your email or mobile and password on one screen.' },
+      { type: 'Improved', module: 'ATTENDANCE', text: 'Only a coach or manager who has punched in at the {class} that day can mark student attendance. Everyone else can approve it.' },
+      { type: 'Improved', module: 'ATTENDANCE', text: 'Use the My attendance button on the Attendance page to punch in and out. Staff In/Out is now only for people who approve attendance.' },
+      { type: 'Improved', module: 'DASHBOARD', text: 'The live attendance view shows when a {class} has no staff on the ground.' },
+      { type: 'Improved', module: 'STAFF', level: 'MANAGE', text: 'You can no longer deregister yourself or change your own role.' },
+      { type: 'Improved', module: 'SETTINGS', text: 'Branding and notification settings need much less scrolling.' },
+      { type: 'Improved', text: 'Empty dropdown lists now say why they are empty.' },
+      { type: 'Improved', text: 'Roles, Staff, Expense, Posts, Fees and Messaging are for laptops. On a phone they now say so.' },
+      { type: 'Fixed', module: 'ATTENDANCE', text: 'Attendance totals in the tracker and on student profiles now agree. They count each day once, include days awaiting approval and leave out rejected ones.' },
+    ],
+  },
+];

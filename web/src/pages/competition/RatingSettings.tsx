@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Rating, Stack, Switch, Table,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Rating, Stack, Switch, 
   TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -12,6 +12,7 @@ import { ConfirmDialog, EmptyState, useForm } from '../../components/common';
 import { Loading } from '../../App';
 import { useOrg } from '../../org/OrgContext';
 import { MAX_STARS, RowActions, moved, useRatingSetup, useRefreshRecords } from './shared';
+import { Table } from '../../components/Table';
 
 /** Mount it only while open, so each opening starts fresh. */
 function CategoryDialog({ category, onClose }: { category?: RatingCategory; onClose: () => void }) {

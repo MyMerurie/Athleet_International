@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, IconButton, InputLabel,
-  Link, Menu, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Link, Menu, MenuItem, Select, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -23,6 +23,7 @@ import { BulkDialog, ImportDialog } from './StudentBulk';
 import { StudentMonthDialog } from './attendance/StudentMonthDialog';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
 
 function useStudentCount(orgId: string, status: StudentStatus) {
   return useQuery({

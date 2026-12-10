@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { EmptyState, SquarePagination, StatusPill, TableCard, emptyOption } from
 import { BRAND } from '../../theme';
 import { Loading } from '../../App';
 import { CenterSelect, addDays, fromLocalInput, today, toLocalInput, useStaffOptions } from './shared';
+import { Table } from '../../components/Table';
 
 /** Add a shift for someone who forgot to punch, or correct an existing one. Needs a reason. */
 function ShiftEditDialog({ open, shift, onClose }: { open: boolean; shift?: Shift; onClose: () => void }) {
@@ -176,6 +177,7 @@ export function StaffInOut() {
                   <TableCell>{(s.inOutsideGeofence || s.outOutsideGeofence) ? <StatusPill label="Outside geofence" tone="orange" /> : <Box component="span" sx={{ color: 'text.secondary' }}>On site</Box>}</TableCell>
                   <TableCell sx={{ maxWidth: 240, color: 'text.secondary' }}>{s.tasks ?? '-'}</TableCell>
                   {device && <><TableCell>{s.phoneType ?? '-'}</TableCell><TableCell>{s.deviceId ?? '-'}</TableCell></>}
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">View details</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>

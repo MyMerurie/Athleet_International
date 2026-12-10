@@ -51,6 +51,10 @@ public class AppUser extends BaseEntity {
     @Column(name = "last_login_at", insertable = false, updatable = false)
     private Instant lastLoginAt;
 
+    /** Written only by {@code AppUserRepository.recordSeenRelease}, for the same reason. */
+    @Column(name = "last_seen_release", insertable = false, updatable = false)
+    private String lastSeenRelease;
+
     protected AppUser() {
     }
 
@@ -68,6 +72,7 @@ public class AppUser extends BaseEntity {
         this.passwordChangedAt = Instant.now();
     }
 
+    public String getLastSeenRelease() { return lastSeenRelease; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getCountryCode() { return countryCode; }
