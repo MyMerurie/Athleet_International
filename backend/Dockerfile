@@ -5,7 +5,7 @@
 # ---- Build ----
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /src
-COPY maven-settings.xml pom.xml ./
+COPY pom.xml .
 COPY athleet-core/pom.xml athleet-core/
 COPY athleet-academy/pom.xml athleet-academy/
 COPY athleet-fees/pom.xml athleet-fees/
@@ -14,9 +14,9 @@ COPY athleet-core/src athleet-core/src
 COPY athleet-academy/src athleet-academy/src
 COPY athleet-fees/src athleet-fees/src
 COPY athleet-app/src athleet-app/src
-# The cache keeps downloaded dependencies between builds on one machine. A CI runner starts empty every time.
+# The Maven repository is cached between builds, so dependencies download only once.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q -s maven-settings.xml -DskipTests package \
+    mvn -B -q -DskipTests package \
  && cp athleet-app/target/athleet-app-*.jar /app.jar
 
 # ---- Run ----
