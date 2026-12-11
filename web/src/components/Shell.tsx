@@ -24,6 +24,7 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import SportsOutlinedIcon from '@mui/icons-material/SportsOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
+import LaptopOutlinedIcon from '@mui/icons-material/LaptopOutlined';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import { WhatsNewDialog } from './WhatsNewDialog';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -57,6 +58,8 @@ interface NavItem {
   icon: ReactElement;
   /** Built modules need the role's permission; not-built ones always show and open the Coming soon page. */
   built: boolean;
+  /** Greyed in the phone menu: App.tsx wraps this route in LaptopOnly. */
+  laptopOnly?: boolean;
 }
 
 /** Side navigation in the design's order (Attendance sits after Student). */
@@ -66,16 +69,16 @@ function navItems(centerLabel: string): NavItem[] {
     { module: 'STUDENT', label: 'Student', path: 'students', icon: <PeopleAltOutlinedIcon />, built: true },
     { module: 'ATTENDANCE', label: 'Attendance', path: 'attendance', icon: <EventAvailableOutlinedIcon />, built: true },
     { module: 'CENTER', label: centerLabel, path: 'classes', icon: <SchoolOutlinedIcon />, built: true },
-    { module: 'ROLE', label: 'Roles', path: 'roles', icon: <PersonOutlineIcon />, built: true },
-    { module: 'STAFF', label: 'Staff', path: 'staff', icon: <GroupsOutlinedIcon />, built: true },
+    { module: 'ROLE', label: 'Roles', path: 'roles', icon: <PersonOutlineIcon />, built: true, laptopOnly: true },
+    { module: 'STAFF', label: 'Staff', path: 'staff', icon: <GroupsOutlinedIcon />, built: true, laptopOnly: true },
     { module: 'REPORTS', label: 'Reports', path: 'reports', icon: <DescriptionOutlinedIcon />, built: true },
     { module: 'REQUEST', label: 'Request', path: 'request', icon: <HandshakeOutlinedIcon />, built: true },
-    { module: 'EXPENSE', label: 'Expense', path: 'expense', icon: <AccountBalanceWalletOutlinedIcon />, built: true },
-    { module: 'MESSAGING', label: 'Messaging', path: 'messaging', icon: <ChatBubbleOutlineIcon />, built: true },
-    { module: 'POSTS', label: 'Posts', path: 'posts', icon: <ArticleOutlinedIcon />, built: true },
+    { module: 'EXPENSE', label: 'Expense', path: 'expense', icon: <AccountBalanceWalletOutlinedIcon />, built: true, laptopOnly: true },
+    { module: 'MESSAGING', label: 'Messaging', path: 'messaging', icon: <ChatBubbleOutlineIcon />, built: true, laptopOnly: true },
+    { module: 'POSTS', label: 'Posts', path: 'posts', icon: <ArticleOutlinedIcon />, built: true, laptopOnly: true },
     { module: 'ASSESSMENT', label: 'Assessment', path: 'assessment', icon: <AssignmentTurnedInOutlinedIcon />, built: true },
     { module: 'COACHING_DRILLS', label: 'Coaching Drills', path: 'coaching-drills', icon: <SportsOutlinedIcon />, built: true },
-    { module: 'FEES', label: 'Fees', path: 'fees', icon: <CurrencyRupeeOutlinedIcon />, built: true },
+    { module: 'FEES', label: 'Fees', path: 'fees', icon: <CurrencyRupeeOutlinedIcon />, built: true, laptopOnly: true },
   ];
 }
 
@@ -100,6 +103,13 @@ const navItemSx = {
 
 const railItemSx = { ...navItemSx, justifyContent: 'center', px: 0 };
 
+/** Still opens (to say why), but reads as unavailable. The open page keeps its highlight. */
+const laptopOnlySx = {
+  ...navItemSx,
+  '&:not(.active), &:not(.active) svg': { color: BRAND.muted },
+  '&:not(.active)': { opacity: 0.55 },
+};
+
 /** A panel with its side column: the usual symbol for opening and closing a sidebar. */
 function SidebarIcon() {
   return (
@@ -110,8 +120,8 @@ function SidebarIcon() {
   );
 }
 
-function Sidebar({ items, collapsed, pinned, onToggle, onNavigate, onLogout }: {
-  items: NavItem[]; collapsed: boolean; pinned: boolean;
+function Sidebar({ items, collapsed, pinned, phone, onToggle, onNavigate, onLogout }: {
+  items: NavItem[]; collapsed: boolean; pinned: boolean; phone: boolean;
   /** Absent where the sidebar cannot be collapsed (phones). */ onToggle?: () => void;
   onNavigate: () => void; onLogout: () => void;
 }) {
@@ -138,9 +148,11 @@ function Sidebar({ items, collapsed, pinned, onToggle, onNavigate, onLogout }: {
         {/* A pointer expands the sidebar, so the rail's tooltips are only for the keyboard. */}
         {items.map((i) => (
           <Tooltip key={i.path} title={collapsed ? i.label : ''} placement="right" disableHoverListener>
-            <ButtonBase component={NavLink} to={i.path} onClick={onNavigate} sx={{ ...itemSx, flexShrink: 0 }}>
+            <ButtonBase component={NavLink} to={i.path} onClick={onNavigate}
+              sx={{ ...(phone && i.laptopOnly ? laptopOnlySx : itemSx), flexShrink: 0 }}>
               {i.icon}
               {!collapsed && <span>{i.label}</span>}
+              {phone && i.laptopOnly && <LaptopOutlinedIcon titleAccess="Laptop only" sx={{ ml: 'auto' }} />}
             </ButtonBase>
           </Tooltip>
         ))}
@@ -211,7 +223,9 @@ function Layout({ access }: { access: MyAccess }) {
   const primary = isPrimaryView(access);
   const rank = { NONE: 0, VIEW: 1, MANAGE: 2 } as const;
   const allowed = (m: AppModule) => rank[access.permissions[m] ?? 'NONE'] >= 1;
-  const items = navItems(org.centerLabel || 'Center').filter((i) => !i.built || allowed(i.module));
+  const permitted = navItems(org.centerLabel || 'Center').filter((i) => !i.built || allowed(i.module));
+  // A phone lists what it can open first and the greyed sections after them, each group in its usual order.
+  const items = desktop ? permitted : [...permitted].sort((a, b) => Number(!!a.laptopOnly) - Number(!!b.laptopOnly));
   const doLogout = () => logout().then(() => navigate('/login'));
   const academies = useOrganizations().data;
   const unreadQuery = useQuery({
@@ -349,7 +363,7 @@ function Layout({ access }: { access: MyAccess }) {
           <Box sx={{ height: '100%' }}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse') hover(true); }}
             onPointerLeave={(e) => { if (e.pointerType === 'mouse') hover(false); }}>
-            <Sidebar items={items} collapsed={rail} pinned={pinned} onToggle={desktop ? toggleSidebar : undefined}
+            <Sidebar items={items} collapsed={rail} pinned={pinned} phone={!desktop} onToggle={desktop ? toggleSidebar : undefined}
               onNavigate={() => setMobileOpen(false)} onLogout={doLogout} />
           </Box>
         </Drawer>

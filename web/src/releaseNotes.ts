@@ -23,6 +23,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-11.01',
+    changes: [
+      { type: 'Improved', text: 'Missed some updates? "What\'s new" now lists every one you have not read, and stays open until you press Got it.' },
+      { type: 'Improved', text: 'On a phone, sections that need a laptop are greyed out at the bottom of the menu.' },
+      { type: 'Fixed', module: 'STUDENT', text: 'On a phone, the Active, Submitted and Inactive tabs on Students now sit on one line, and each student card has a clear Actions button.' },
+    ],
+  },
+  {
     id: '2026-12-10.02',
     changes: [
       { type: 'Improved', module: 'DASHBOARD', text: 'The Gender Ratio chart on the home page is larger and easier to read.' },

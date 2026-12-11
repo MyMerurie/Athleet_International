@@ -15,6 +15,7 @@ import {
   EmptyState, FilterPopover, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard, useDebounced, emptyOption } from '../components/common';
 import { useBatchOptions, useCenterOptions } from '../components/options';
 import { StudentDialog } from './StudentDialog';
+import { useIsPhone } from '../components/useIsPhone';
 import { TagsDialog } from './StudentRecords';
 import { RateStudentDialog } from './competition/StudentRating';
 import { IdCardDialog } from './StudentIdCard';
@@ -117,6 +118,7 @@ export function StudentsPage() {
   const [params, setParams] = useSearchParams();
   const manage = can('STUDENT', 'MANAGE');
   const viewAttendance = can('ATTENDANCE');
+  const phone = useIsPhone();
   const [status, setStatus] = useState<StudentStatus>('ACTIVE');
   const [search, setSearch] = useState(params.get('search') ?? '');
   const [page, setPage] = useState(0);
@@ -199,8 +201,8 @@ export function StudentsPage() {
   const allOnPage = items.length > 0 && items.every((s) => selected.includes(s.id));
 
   const selectionBar = (
-    <Stack direction="row" spacing={2} alignItems="center"
-      sx={{ bgcolor: alpha(BRAND.primary, 0.08), borderRadius: 2, px: 2, py: 1, width: '100%' }}>
+    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center"
+      sx={{ bgcolor: alpha(BRAND.primary, 0.08), borderRadius: 2, px: 2, py: 1, width: '100%', whiteSpace: 'nowrap' }}>
       <Typography fontWeight={500} color="primary">{selected.length} selected</Typography>
       <Box sx={{ flexGrow: 1 }} />
       <Button onClick={() => setSelected([])}>Clear</Button>
@@ -276,9 +278,14 @@ export function StudentsPage() {
                   <TableCell align="center">{s.grade ?? '-'}</TableCell>
                   <TableCell align="center" sx={{ wordBreak: 'break-all' }}>{s.email ?? 'N/A'}</TableCell>
                   <TableCell align="center">
-                    <IconButton size="small" aria-label={`Actions for ${s.firstName}`} onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
+                    {phone ? (
+                      <Button variant="outlined" startIcon={<MoreVertIcon />} aria-label={`Actions for ${s.firstName}`}
+                        onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>Actions</Button>
+                    ) : (
+                      <IconButton size="small" aria-label={`Actions for ${s.firstName}`} onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>
+                        <MoreVertIcon fontSize="small" />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

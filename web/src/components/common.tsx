@@ -170,13 +170,15 @@ export function Segmented<T extends string | number>({ value, options, onChange 
 }) {
   return (
     // Its own white backing keeps the unselected labels readable on a coloured page or header.
-    <Stack direction="row" role="tablist" sx={{ bgcolor: '#fff', backgroundImage: (t) => `linear-gradient(${alpha(t.palette.primary.main, 0.06)}, ${alpha(t.palette.primary.main, 0.06)})`, borderRadius: 999, p: 0.5, display: 'inline-flex', flexWrap: 'wrap' }}>
+    <Stack direction="row" role="tablist" sx={{ bgcolor: '#fff', backgroundImage: (t) => `linear-gradient(${alpha(t.palette.primary.main, 0.06)}, ${alpha(t.palette.primary.main, 0.06)})`, borderRadius: 999, p: 0.5, display: { xs: 'flex', md: 'inline-flex' }, flexWrap: { xs: 'nowrap', md: 'wrap' } }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <ButtonBase key={String(o.value)} role="tab" aria-selected={on} onClick={() => onChange(o.value)}
             sx={{
-              px: 2, py: 0.75, borderRadius: 999, fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap',
+              // On a phone the choices share one line, however many there are.
+              flex: { xs: '1 1 auto', md: '0 1 auto' }, px: { xs: 0.75, md: 2 }, py: { xs: 1.25, md: 0.75 }, borderRadius: 999,
+              fontSize: { xs: 13, md: 14 }, lineHeight: 1.4, fontWeight: 500, whiteSpace: { xs: 'normal', md: 'nowrap' },
               color: on ? 'primary.contrastText' : 'primary.main', bgcolor: on ? 'primary.main' : 'transparent',
               transition: 'background-color .15s',
             }}>
