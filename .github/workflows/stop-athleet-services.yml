@@ -18,6 +18,4 @@ jobs:
       - name: Stop ECS Backend
         run: aws ecs update-service --cluster ${{ vars.ECS_CLUSTER }} --service ${{ vars.ECS_SERVICE }} --desired-count 0  
 
-      - name: Stop Database
-        run: aws rds stop-db-instance --db-instance-identifier qe-athleet-db-1
-        
+     
