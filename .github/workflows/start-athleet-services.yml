@@ -14,11 +14,6 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-south-2
 
-      - name: Start Database
-        run: |
-          aws rds start-db-instance --db-instance-identifier qe-athleet-db-1
-          aws rds wait db-instance-available --db-instance-identifier qe-athleet-db-1
-
       - name: Start ECS Backend
         run: |
           aws ecs update-service --cluster ${{ vars.ECS_CLUSTER }} --service ${{ vars.ECS_SERVICE }} --desired-count 1
