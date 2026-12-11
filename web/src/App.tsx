@@ -93,7 +93,7 @@ export function App() {
         <Route path="coaching-drills/lesson-plans/:planId" element={<LessonPlanPage />} />
         <Route path="coaching-drills/lesson-plans/:planId/edit" element={<LessonPlanEditorPage />} />
         <Route path="fees" element={<LaptopOnly title="Fees"><FeesPage /></LaptopOnly>} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<LaptopOnly title="Settings"><SettingsPage /></LaptopOnly>} />
         <Route path="profile" element={<AcademyProfilePage />} />
         <Route path="soon/:module" element={<ComingSoonPage />} />
       </Route>

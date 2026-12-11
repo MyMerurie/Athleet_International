@@ -23,6 +23,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-11.02',
+    changes: [
+      { type: 'Improved', module: 'ATTENDANCE', text: 'The Attendance view on the Dashboard is now for laptops and no longer shows on a phone.' },
+      { type: 'Improved', module: 'SETTINGS', text: 'Settings is now for laptops and no longer shows on a phone.' },
+    ],
+  },
+  {
     id: '2026-12-11.01',
     changes: [
       { type: 'Improved', text: 'Missed some updates? "What\'s new" now lists every one you have not read, and stays open until you press Got it.' },

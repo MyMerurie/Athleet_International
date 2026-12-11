@@ -258,7 +258,7 @@ function Layout({ access }: { access: MyAccess }) {
           </Stack>
           <Stack direction="row" spacing={{ xs: 0, sm: 1.5 }} alignItems="center">
             {allowed('STUDENT') && <TopIcon title="Search students" onClick={(e) => setSearchEl(e.currentTarget)}><SearchIcon /></TopIcon>}
-            {allowed('SETTINGS') && <TopIcon title="Settings" onClick={() => navigate('settings')}><SettingsOutlinedIcon /></TopIcon>}
+            {desktop && allowed('SETTINGS') && <TopIcon title="Settings" onClick={() => navigate('settings')}><SettingsOutlinedIcon /></TopIcon>}
             <TopIcon title="Notifications" badge={unreadQuery.data?.unreadCount} onClick={(e) => setBellEl(e.currentTarget)}>
               <NotificationsNoneOutlinedIcon />
             </TopIcon>

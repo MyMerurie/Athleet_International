@@ -19,6 +19,7 @@ import { plural } from './ClassesPage';
 import { BRAND } from '../theme';
 import { Table } from '../components/Table';
 import { PageTabs } from '../components/PageTabs';
+import { useIsPhone } from '../components/useIsPhone';
 
 type DashTab = 'HEADCOUNT' | 'UTILIZATION' | 'ATTENDANCE' | 'PERFORMANCE';
 
@@ -207,12 +208,15 @@ export function DashboardPage() {
   const [chosen, setTab] = useState<DashTab>('HEADCOUNT');
   // Settings > Dashboard Configuration decides which widgets the academy shows; the role decides who may see them.
   const shown = access.settings.academyWidgets;
-  const tabs = ([
+  const phone = useIsPhone();
+  const allowed = ([
     { value: 'HEADCOUNT', label: 'Headcount' },
     { value: 'UTILIZATION', label: 'Utilization' },
     ...(can('ATTENDANCE') ? [{ value: 'ATTENDANCE' as const, label: 'Attendance' }] : []),
     ...(can('ASSESSMENT') ? [{ value: 'PERFORMANCE' as const, label: 'Performance' }] : []),
   ] satisfies { value: DashTab; label: string }[]).filter((t) => shown.includes(t.value));
+  // The dashboard's attendance view is for laptops.
+  const tabs = phone ? allowed.filter((t) => t.value !== 'ATTENDANCE') : allowed;
   const tab: DashTab | undefined = tabs.some((t) => t.value === chosen) ? chosen : tabs[0]?.value;
   const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard', orgId, primary],
@@ -225,7 +229,8 @@ export function DashboardPage() {
       <>
         <PageHeader title="Dashboard" />
         <Panel>
-          <EmptyState text={can('SETTINGS', 'MANAGE') && allCenters
+          <EmptyState text={allowed.length ? 'Open the dashboard on a laptop to see attendance.'
+            : can('SETTINGS', 'MANAGE') && allCenters
             ? 'All dashboard widgets are switched off. Turn them on in Settings > Dashboard Configuration.'
             : 'There is nothing to show on the dashboard.'} />
         </Panel>
