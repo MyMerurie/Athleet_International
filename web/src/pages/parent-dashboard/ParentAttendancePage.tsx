@@ -20,6 +20,8 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -123,9 +125,9 @@ function getDayVisualState(
   return { status, hasLeftSame, hasRightSame, isPill };
 }
 
-function AttendanceDonut({ percent }: { percent: number }) {
-  const size = 216;
-  const strokeWidth = 34;
+function AttendanceDonut({ percent, compact = false }: { percent: number; compact?: boolean }) {
+  const size = compact ? 136 : 216;
+  const strokeWidth = compact ? 22 : 34;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, percent));
@@ -171,10 +173,10 @@ function AttendanceDonut({ percent }: { percent: number }) {
           textAlign: 'center',
         }}
       >
-        <Typography sx={{ fontSize: 20, fontWeight: 700, color: PALETTE.primaryBlue, lineHeight: 1.15 }}>
+        <Typography sx={{ fontSize: compact ? 16 : 20, fontWeight: 700, color: PALETTE.primaryBlue, lineHeight: 1.15 }}>
           {clamped}%
         </Typography>
-        <Typography sx={{ fontSize: 12, color: PALETTE.slate, mt: 0.25 }}>Attendance</Typography>
+        <Typography sx={{ fontSize: compact ? 11 : 12, color: PALETTE.slate, mt: 0.25 }}>Attendance</Typography>
       </Box>
     </Box>
   );
@@ -186,7 +188,7 @@ function CalendarWatermark() {
       aria-hidden="true"
       sx={{
         mt: 2,
-        display: 'flex',
+        display: { xs: 'none', md: 'flex' },
         justifyContent: 'center',
         pointerEvents: 'none',
         overflow: 'hidden',
@@ -213,6 +215,8 @@ function CalendarWatermark() {
  * Attendance tab for the Parent Dashboard.
  */
 export function ParentAttendancePage() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [viewYear, setViewYear] = useState(2026);
   const [viewMonth, setViewMonth] = useState(11); // December 2026 (0-indexed)
   const [rangeMode, setRangeMode] = useState<CalendarRange>('2 Weeks');
@@ -309,9 +313,9 @@ export function ParentAttendancePage() {
                   </IconButton>
                   <Typography
                     sx={{
-                      color: PALETTE.orange,
+                      color: { xs: PALETTE.text, md: PALETTE.orange },
                       fontWeight: 600,
-                      fontSize: { xs: 18, sm: 20 },
+                      fontSize: { xs: 15, sm: 18, md: 20 },
                       letterSpacing: '-0.01em',
                     }}
                   >
@@ -325,13 +329,13 @@ export function ParentAttendancePage() {
                     sx={{
                       border: `1px solid ${PALETTE.orange}`,
                       borderRadius: '42px',
-                      minWidth: 98,
-                      height: 44,
-                      px: 2,
-                      fontSize: 13.5,
+                      minWidth: { xs: 84, md: 98 },
+                      height: { xs: 34, md: 44 },
+                      px: { xs: 1.5, md: 2 },
+                      fontSize: { xs: 12.5, md: 13.5 },
                       fontWeight: 500,
                       color: PALETTE.text,
-                      bgcolor: PALETTE.cardGray,
+                      bgcolor: { xs: PALETTE.white, md: PALETTE.cardGray },
                       '&:hover': { bgcolor: '#FFF7ED' },
                     }}
                   >
@@ -422,13 +426,17 @@ export function ParentAttendancePage() {
                             onClick={() => openMarkForDate(isoDate)}
                             aria-label={`Attendance for ${isoDate}`}
                             sx={{
-                              width: state.isPill ? '100%' : 28,
+                              width: !isMobile && state.isPill ? '100%' : 28,
                               height: 28,
-                              px: state.isPill ? 1.5 : 0.75,
-                              borderRadius: pillRadius,
+                              px: !isMobile && state.isPill ? 1.5 : 0.75,
+                              borderRadius: isMobile ? '50%' : pillRadius,
                               fontSize: 12.5,
                               fontWeight: state.status ? 600 : 500,
-                              color: state.isPill ? PALETTE.white : PALETTE.slate,
+                              color: state.isPill
+                                ? PALETTE.white
+                                : isMobile && state.status
+                                  ? solidColor
+                                  : PALETTE.slate,
                               bgcolor: state.isPill ? solidColor : 'transparent',
                               transition: 'transform 0.12s ease, background-color 0.12s ease',
                               '&:hover': {
@@ -461,19 +469,19 @@ export function ParentAttendancePage() {
               alignItems="center"
               justifyContent="space-between"
               flexWrap="wrap"
-              gap={2}
+              gap={1.5}
               sx={{ mt: 1.75, pt: 1.5, borderTop: '1px solid #F1F5F9' }}
             >
-              <Stack direction="row" alignItems="center" spacing={4}>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Box sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: PALETTE.green }} />
-                  <Typography sx={{ fontSize: 13, fontWeight: 500, color: PALETTE.text }}>
+              <Stack direction="row" alignItems="center" spacing={{ xs: 2, md: 4 }}>
+                <Stack direction="row" alignItems="center" spacing={0.75}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: PALETTE.green }} />
+                  <Typography sx={{ fontSize: { xs: 12, md: 13 }, fontWeight: 500, color: PALETTE.text }}>
                     Present
                   </Typography>
                 </Stack>
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Box sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: PALETTE.red }} />
-                  <Typography sx={{ fontSize: 13, fontWeight: 500, color: PALETTE.text }}>
+                <Stack direction="row" alignItems="center" spacing={0.75}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: PALETTE.red }} />
+                  <Typography sx={{ fontSize: { xs: 12, md: 13 }, fontWeight: 500, color: PALETTE.text }}>
                     Absent
                   </Typography>
                 </Stack>
@@ -487,9 +495,9 @@ export function ParentAttendancePage() {
                   '&:hover': { bgcolor: PALETTE.orangeHover },
                   color: PALETTE.white,
                   borderRadius: '999px',
-                  px: 2.75,
-                  py: 0.9,
-                  fontSize: 13,
+                  px: { xs: 2, md: 2.75 },
+                  py: { xs: 0.75, md: 0.9 },
+                  fontSize: { xs: 12, md: 13 },
                   fontWeight: 600,
                   textTransform: 'none',
                   boxShadow: 'none',
@@ -503,13 +511,26 @@ export function ParentAttendancePage() {
 
         {/* Right Card: Attendance This Month */}
         <Grid size={{ xs: 12, lg: 6.3 }}>
+          <Typography
+            sx={{
+              display: { xs: 'block', md: 'none' },
+              fontSize: 16,
+              fontWeight: 700,
+              color: PALETTE.text,
+              mb: 1.5,
+              px: 0.5,
+            }}
+          >
+            Attendance This Month
+          </Typography>
+
           <Card
             sx={{
-              bgcolor: '#F4F8FC',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              boxShadow: '0 8px 30px rgba(15, 23, 42, 0.05)',
-              p: 2.5,
+              bgcolor: { xs: PALETTE.white, md: '#F4F8FC' },
+              borderRadius: { xs: '14px', md: '8px' },
+              border: { xs: '1px solid #F1F5F9', md: '1px solid #CBD5E1' },
+              boxShadow: { xs: '0 4px 20px rgba(15, 23, 42, 0.06)', md: '0 8px 30px rgba(15, 23, 42, 0.05)' },
+              p: { xs: 2, md: 2.5 },
               minHeight: { lg: 410 },
               display: 'flex',
               flexDirection: 'column',
@@ -517,9 +538,10 @@ export function ParentAttendancePage() {
             }}
           >
             <Box>
-              {/* Title Pill */}
+              {/* Title Pill (Desktop only) */}
               <Box
                 sx={{
+                  display: { xs: 'none', md: 'block' },
                   bgcolor: PALETTE.white,
                   borderRadius: '24px',
                   px: 3,
@@ -540,17 +562,17 @@ export function ParentAttendancePage() {
 
               {/* Donut + Stats */}
               <Stack
-                direction={{ xs: 'column', sm: 'row' }}
+                direction="row"
                 alignItems="center"
-                spacing={{ xs: 3, sm: 3.5 }}
-                sx={{ px: { xs: 1, sm: 1.5 }, py: 2 }}
+                spacing={{ xs: 2, sm: 3.5 }}
+                sx={{ px: { xs: 0.5, sm: 1.5 }, py: { xs: 0.5, md: 2 } }}
               >
-                <AttendanceDonut percent={monthStats.percent} />
+                <AttendanceDonut percent={monthStats.percent} compact={isMobile} />
 
                 <Divider
                   orientation="vertical"
                   flexItem
-                  sx={{ display: { xs: 'none', sm: 'block' }, borderColor: '#E2E8F0', my: 2 }}
+                  sx={{ borderColor: '#E2E8F0', my: { xs: 1, md: 2 } }}
                 />
 
                 <Stack spacing={2} sx={{ flex: 1, width: '100%' }}>
@@ -612,18 +634,18 @@ export function ParentAttendancePage() {
             {/* Bottom Summary Banner */}
             <Box
               sx={{
-                bgcolor: PALETTE.slate,
-                color: PALETTE.white,
+                bgcolor: { xs: '#F1F5F9', md: PALETTE.slate },
+                color: { xs: PALETTE.text, md: PALETTE.white },
                 borderRadius: '37px',
-                minHeight: 54,
+                minHeight: { xs: 44, md: 54 },
                 display: 'flex',
                 alignItems: 'center',
                 px: 2.5,
-                py: 1.25,
-                mt: 3,
+                py: { xs: 1, md: 1.25 },
+                mt: { xs: 2, md: 3 },
               }}
             >
-              <Typography sx={{ fontSize: 13, fontWeight: 500 }}>
+              <Typography sx={{ fontSize: { xs: 12.5, md: 13 }, fontWeight: 500 }}>
                 {monthStats.present} out of {monthStats.total} days attended this month
               </Typography>
             </Box>
