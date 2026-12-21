@@ -40,6 +40,7 @@ import { ReportsOnly } from './pages/reports/shared';
 import { FeesPage } from './pages/FeesPage';
 import { ParentDashboardLayout } from './pages/parent-dashboard/ParentDashboardLayout';
 import { ParentHomePage } from './pages/parent-dashboard/ParentHomePage';
+import { ParentAttendancePage } from './pages/parent-dashboard/ParentAttendancePage';
 import { ParentPlaceholderPage } from './pages/parent-dashboard/ParentPlaceholderPage';
 import { LaptopOnly } from './components/LaptopOnly';
 
@@ -69,7 +70,7 @@ export function App() {
         <Route index element={<Navigate to="home" replace />} />
         <Route path="home" element={<ParentHomePage />} />
         <Route path="payment" element={<ParentPlaceholderPage title="Payment" />} />
-        <Route path="attendance" element={<ParentPlaceholderPage title="Attendance" />} />
+        <Route path="attendance" element={<ParentAttendancePage />} />
         <Route path="assessments" element={<ParentPlaceholderPage title="Assessments" />} />
         <Route path="events" element={<ParentPlaceholderPage title="Events" />} />
         <Route path="posts" element={<ParentPlaceholderPage title="Posts" />} />

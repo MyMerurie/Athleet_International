@@ -23,6 +23,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-21.01',
+    changes: [
+      { type: 'New', text: 'Parents can now view their child\'s monthly attendance calendar, summary, and mark attendance on the Parent Dashboard.' },
+    ],
+  },
+  {
     id: '2026-12-11.02',
     changes: [
       { type: 'Improved', module: 'ATTENDANCE', text: 'The Attendance view on the Dashboard is now for laptops and no longer shows on a phone.' },
