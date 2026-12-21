@@ -330,15 +330,16 @@ export function ParentDashboardLayout() {
           position="sticky"
           elevation={0}
           sx={{
-            bgcolor: COLORS.sidebarBg,
+            bgcolor: { xs: '#FFFFFF', md: COLORS.sidebarBg },
             color: COLORS.text,
-            height: TOPBAR_HEIGHT,
+            height: { xs: 62, md: TOPBAR_HEIGHT },
             borderBottom: `1px solid ${COLORS.border}`,
+            boxShadow: { xs: '0 1px 4px rgba(15, 23, 42, 0.05)', md: 'none' },
             justifyContent: 'center',
           }}
         >
-          <Toolbar sx={{ px: { xs: 2, md: 3 }, justifyContent: 'space-between', gap: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+          <Toolbar sx={{ px: { xs: 1.5, md: 3 }, justifyContent: 'space-between', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
               {!isDesktop && (
                 <IconButton
                   aria-label="Open navigation menu"
@@ -351,70 +352,74 @@ export function ParentDashboardLayout() {
               <Typography
                 variant="h6"
                 noWrap
-                sx={{ fontWeight: 700, fontSize: { xs: 16, sm: 18 }, color: COLORS.text }}
+                sx={{ fontWeight: 700, fontSize: { xs: 15.5, sm: 18 }, color: COLORS.text }}
               >
                 Athlete Junior Sports
               </Typography>
             </Box>
 
-            <Stack direction="row" alignItems="center" spacing={1}>
-              {searchOpen ? (
-                <TextField
-                  size="small"
-                  placeholder="Search..."
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && searchText.trim()) {
-                      handleDummyAction(`Search "${searchText.trim()}"`);
-                    }
-                  }}
-                  sx={{ width: { xs: 150, sm: 220 } }}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <SearchIcon fontSize="small" sx={{ color: COLORS.slate }} />
-                        </InputAdornment>
-                      ),
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            size="small"
-                            aria-label="Close search"
-                            onClick={() => {
-                              setSearchOpen(false);
-                              setSearchText('');
-                            }}
-                          >
-                            <CloseIcon fontSize="small" />
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                />
-              ) : (
-                <Tooltip title="Search">
-                  <IconButton
-                    aria-label="Search"
-                    onClick={() => setSearchOpen(true)}
-                    sx={{ color: COLORS.text }}
-                  >
-                    <SearchIcon />
-                  </IconButton>
-                </Tooltip>
-              )}
+            <Stack direction="row" alignItems="center" spacing={{ xs: 0.5, md: 1 }}>
+              {isDesktop && (
+                <>
+                  {searchOpen ? (
+                    <TextField
+                      size="small"
+                      placeholder="Search..."
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && searchText.trim()) {
+                          handleDummyAction(`Search "${searchText.trim()}"`);
+                        }
+                      }}
+                      sx={{ width: 220 }}
+                      slotProps={{
+                        input: {
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <SearchIcon fontSize="small" sx={{ color: COLORS.slate }} />
+                            </InputAdornment>
+                          ),
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                size="small"
+                                aria-label="Close search"
+                                onClick={() => {
+                                  setSearchOpen(false);
+                                  setSearchText('');
+                                }}
+                              >
+                                <CloseIcon fontSize="small" />
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
+                    />
+                  ) : (
+                    <Tooltip title="Search">
+                      <IconButton
+                        aria-label="Search"
+                        onClick={() => setSearchOpen(true)}
+                        sx={{ color: COLORS.text }}
+                      >
+                        <SearchIcon />
+                      </IconButton>
+                    </Tooltip>
+                  )}
 
-              <Tooltip title="Settings">
-                <IconButton
-                  aria-label="Settings"
-                  onClick={() => handleDummyAction('Settings')}
-                  sx={{ color: COLORS.text }}
-                >
-                  <SettingsOutlinedIcon />
-                </IconButton>
-              </Tooltip>
+                  <Tooltip title="Settings">
+                    <IconButton
+                      aria-label="Settings"
+                      onClick={() => handleDummyAction('Settings')}
+                      sx={{ color: COLORS.text }}
+                    >
+                      <SettingsOutlinedIcon />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              )}
 
               <Tooltip title="Notifications">
                 <IconButton

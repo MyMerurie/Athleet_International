@@ -24,6 +24,7 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import { useNavigate } from 'react-router-dom';
 import celebrationImg from './assets/celebration.png';
+import boyRunnerImg from './assets/boy-runner.png';
 import meetingIcon from './assets/meeting.png';
 
 const PALETTE = {
@@ -138,20 +139,20 @@ export function ParentHomePage() {
           bgcolor: PALETTE.redBg,
           border: `1px solid rgba(231, 76, 60, 0.35)`,
           borderRadius: '12px',
-          px: { xs: 2, sm: 2.5 },
-          py: 1.75,
+          px: { xs: 1.75, sm: 2.5 },
+          py: { xs: 1.25, sm: 1.75 },
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 2,
+          flexWrap: { xs: 'nowrap', sm: 'wrap' },
+          gap: { xs: 1.5, sm: 2 },
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={2}>
+        <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2 }} sx={{ minWidth: 0 }}>
           <Box
             sx={{
-              width: 44,
-              height: 44,
+              width: { xs: 40, sm: 44 },
+              height: { xs: 40, sm: 44 },
               borderRadius: '50%',
               bgcolor: 'rgba(231, 76, 60, 0.12)',
               color: PALETTE.red,
@@ -162,11 +163,11 @@ export function ParentHomePage() {
           >
             <ReceiptLongOutlinedIcon fontSize="small" />
           </Box>
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontSize: 12, color: PALETTE.slate, fontWeight: 500 }}>
               Outstanding Amount
             </Typography>
-            <Typography sx={{ fontSize: 20, fontWeight: 700, color: PALETTE.red, lineHeight: 1.25 }}>
+            <Typography sx={{ fontSize: { xs: 17, sm: 20 }, fontWeight: 700, color: PALETTE.red, lineHeight: 1.25 }}>
               INR 1.50
             </Typography>
           </Box>
@@ -179,10 +180,11 @@ export function ParentHomePage() {
             bgcolor: PALETTE.red,
             color: PALETTE.white,
             borderRadius: 999,
-            px: 3.5,
-            py: 1,
+            px: { xs: 2.5, sm: 3.5 },
+            py: { xs: 0.75, sm: 1 },
             fontWeight: 600,
             fontSize: 13,
+            flexShrink: 0,
             '&:hover': { bgcolor: '#D63D2E' },
           }}
         >
@@ -245,9 +247,9 @@ export function ParentHomePage() {
                 bgcolor: PALETTE.orange,
                 color: PALETTE.white,
                 borderRadius: 999,
-                px: 2.5,
-                py: 0.9,
-                fontSize: 13,
+                px: { xs: 2, md: 2.5 },
+                py: { xs: 0.75, md: 0.9 },
+                fontSize: { xs: 12, md: 13 },
                 fontWeight: 600,
                 '&:hover': { bgcolor: '#E06E00' },
               }}
@@ -263,9 +265,9 @@ export function ParentHomePage() {
               borderColor: PALETTE.slate,
               color: PALETTE.text,
               borderRadius: 999,
-              px: 2.5,
-              py: 0.7,
-              fontSize: 13,
+              px: { xs: 1.75, md: 2.5 },
+              py: { xs: 0.45, md: 0.7 },
+              fontSize: { xs: 11.5, md: 13 },
               fontWeight: 500,
               flexShrink: 0,
               bgcolor: 'rgba(255, 255, 255, 0.9)',
@@ -276,20 +278,71 @@ export function ParentHomePage() {
           </Button>
         </Box>
 
-        {/* Celebration Illustration anchored bottom-right */}
+        {/* Mobile: Curved Green Swoosh + Running Boy */}
+        <Box
+          sx={{
+            display: { xs: 'block', md: 'none' },
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            width: 142,
+            height: 112,
+            pointerEvents: 'none',
+            userSelect: 'none',
+            zIndex: 1,
+          }}
+        >
+          <Box
+            component="svg"
+            viewBox="0 0 160 115"
+            aria-hidden="true"
+            sx={{ position: 'absolute', right: 0, bottom: 0, width: '100%', height: '100%' }}
+          >
+            <path
+              d="M160 0 C125 65, 70 95, 0 115 L160 115 Z"
+              fill="#9CCC65"
+            />
+            <path
+              d="M160 16 C126 70, 78 98, 18 115"
+              stroke="#FFFFFF"
+              strokeWidth="4"
+              fill="none"
+            />
+            <path
+              d="M160 28 C128 75, 85 100, 32 115 L160 115 Z"
+              fill="#8BC34A"
+              opacity="0.7"
+            />
+          </Box>
+          <Box
+            component="img"
+            src={boyRunnerImg}
+            alt="Athlete running"
+            sx={{
+              position: 'absolute',
+              right: 2,
+              bottom: -2,
+              width: 112,
+              height: 'auto',
+              objectFit: 'contain',
+            }}
+          />
+        </Box>
+
+        {/* Desktop: Celebration Illustration anchored bottom-right */}
         <Box
           component="img"
           src={celebrationImg}
           alt="Athletes celebrating with trophy"
           sx={{
+            display: { xs: 'none', md: 'block' },
             position: 'absolute',
-            right: { xs: -16, sm: 12, md: 24 },
+            right: 24,
             bottom: 0,
-            width: { xs: 190, sm: 250, md: 290 },
+            width: 290,
             height: 'auto',
             pointerEvents: 'none',
             userSelect: 'none',
-            opacity: { xs: 0.35, sm: 1 },
             zIndex: 1,
           }}
         />
@@ -299,17 +352,39 @@ export function ParentHomePage() {
       <Grid container spacing={2.5}>
         {/* This Week Calendar Card */}
         <Grid size={{ xs: 12, lg: 6 }}>
+          {/* Mobile Section Header */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 700, color: PALETTE.text }}>
+              This week
+            </Typography>
+            <ButtonBase
+              onClick={() => navigate('../attendance')}
+              sx={{
+                color: PALETTE.orange,
+                fontSize: 13,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.25,
+              }}
+            >
+              <span>View All</span>
+              <ChevronRightIcon sx={{ fontSize: 16 }} />
+            </ButtonBase>
+          </Box>
+
           <Card
             sx={{
-              bgcolor: PALETTE.cardGray,
+              bgcolor: { xs: PALETTE.white, md: PALETTE.cardGray },
               borderRadius: '12px',
-              border: `1px solid ${PALETTE.border}`,
+              border: { xs: '1px solid rgba(245, 124, 0, 0.45)', md: `1px solid ${PALETTE.border}` },
               boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-              p: 2.5,
-              height: '100%',
+              p: { xs: 1.75, md: 2.5 },
+              height: { md: '100%' },
             }}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            {/* Desktop Section Header */}
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography sx={{ fontSize: 17, fontWeight: 700, color: PALETTE.text }}>
                 This Week
               </Typography>
@@ -331,9 +406,9 @@ export function ParentHomePage() {
 
             <Box
               sx={{
-                border: '1px solid #EEF2F7',
+                border: { xs: 'none', md: '1px solid #EEF2F7' },
                 borderRadius: '10px',
-                p: 1.75,
+                p: { xs: 0, md: 1.75 },
                 bgcolor: PALETTE.white,
               }}
             >
@@ -343,11 +418,11 @@ export function ParentHomePage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  bgcolor: PALETTE.headerGray,
+                  bgcolor: { xs: 'transparent', md: PALETTE.headerGray },
                   borderRadius: '6px',
-                  px: 1,
+                  px: { xs: 0.5, md: 1 },
                   py: 0.75,
-                  mb: 2,
+                  mb: { xs: 1.5, md: 2 },
                 }}
               >
                 <IconButton
@@ -537,19 +612,41 @@ export function ParentHomePage() {
 
         {/* Latest Posts Card */}
         <Grid size={{ xs: 12, lg: 6 }}>
+          {/* Mobile Section Header */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 700, color: PALETTE.text }}>
+              Latest Posts
+            </Typography>
+            <ButtonBase
+              onClick={() => navigate('../posts')}
+              sx={{
+                color: PALETTE.orange,
+                fontSize: 13,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.25,
+              }}
+            >
+              <span>View All</span>
+              <ChevronRightIcon sx={{ fontSize: 16 }} />
+            </ButtonBase>
+          </Box>
+
           <Card
             sx={{
-              bgcolor: PALETTE.cardGray,
+              bgcolor: { xs: PALETTE.white, md: PALETTE.cardGray },
               borderRadius: '12px',
               border: `1px solid ${PALETTE.border}`,
               boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-              p: 2.5,
-              height: '100%',
+              p: { xs: 1.75, md: 2.5 },
+              height: { md: '100%' },
               display: 'flex',
               flexDirection: 'column',
             }}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            {/* Desktop Section Header */}
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography sx={{ fontSize: 17, fontWeight: 700, color: PALETTE.text }}>
                 Latest Posts
               </Typography>
@@ -572,9 +669,9 @@ export function ParentHomePage() {
             <Box
               sx={{
                 flexGrow: 1,
-                minHeight: 230,
+                minHeight: { xs: 165, md: 230 },
                 bgcolor: PALETTE.white,
-                border: '1px solid #EEF2F7',
+                border: { xs: 'none', md: '1px solid #EEF2F7' },
                 borderRadius: '10px',
                 display: 'flex',
                 flexDirection: 'column',

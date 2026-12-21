@@ -23,6 +23,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-21.04',
+    changes: [
+      { type: 'New', text: 'Parents can now view the Parent Dashboard Home page with outstanding balance summary, welcome card, interactive weekly schedule calendar, and latest posts.' },
+      { type: 'Improved', text: 'On a phone, the Parent Dashboard Home page now adapts with a compact header, athlete illustration, and mobile-friendly schedule and posts cards.' },
+    ],
+  },
+  {
     id: '2026-12-21.03',
     changes: [
       { type: 'Improved', text: 'On a phone, the Attendance tab on the Parent Dashboard now has a compact calendar, side-by-side summary ring, and mobile-friendly spacing.' },
