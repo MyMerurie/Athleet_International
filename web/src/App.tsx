@@ -31,6 +31,9 @@ import { ReportDetailPage } from './pages/assessment/ReportDetailPage';
 import { CoachingDrillsPage } from './pages/drills/CoachingDrillsPage';
 import { DrillDetailPage } from './pages/drills/DrillDetailPage';
 import { FeesPage } from './pages/FeesPage';
+import { ParentDashboardLayout } from './pages/parent-dashboard/ParentDashboardLayout';
+import { ParentHomePage } from './pages/parent-dashboard/ParentHomePage';
+import { ParentPlaceholderPage } from './pages/parent-dashboard/ParentPlaceholderPage';
 
 export function Loading() {
   return (
@@ -54,6 +57,16 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot" element={<ForgotPasswordPage />} />
       <Route path="/set-password" element={<SetPasswordPage />} />
+      <Route path="/parent-dashboard" element={<ParentDashboardLayout />}>
+        <Route index element={<Navigate to="home" replace />} />
+        <Route path="home" element={<ParentHomePage />} />
+        <Route path="payment" element={<ParentPlaceholderPage title="Payment" />} />
+        <Route path="attendance" element={<ParentPlaceholderPage title="Attendance" />} />
+        <Route path="assessments" element={<ParentPlaceholderPage title="Assessments" />} />
+        <Route path="events" element={<ParentPlaceholderPage title="Events" />} />
+        <Route path="posts" element={<ParentPlaceholderPage title="Posts" />} />
+        <Route path="staff-rating" element={<ParentPlaceholderPage title="Staff Rating" />} />
+      </Route>
       <Route path="/organizations" element={<RequireAuth><OrgSelectorPage /></RequireAuth>} />
       <Route path="/org/:orgId" element={<RequireAuth><Shell /></RequireAuth>}>
         <Route index element={<Navigate to="dashboard" replace />} />
