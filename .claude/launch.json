@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "backend-8081",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": ["-c", "set -a; source <(grep -E '^[A-Z_]+=' backend/.env | tr -d '\\r'); set +a; export PORT=8081; cd backend && \"$JAVA_HOME/bin/java\" -jar athleet-app/target/athleet-app-0.0.1-SNAPSHOT.jar"],
+      "port": 8081
+    },
+    {
       "name": "web-admin",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "web", "run", "dev"],
@@ -11,6 +17,12 @@
       "name": "web-admin-5174",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "web", "run", "dev", "--", "--port", "5174"],
+      "port": 5174
+    },
+    {
+      "name": "web-admin-api-8081",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": ["-c", "ATHLEET_API_URL=http://localhost:8081 npm --prefix web run dev -- --port 5174"],
       "port": 5174
     },
     {

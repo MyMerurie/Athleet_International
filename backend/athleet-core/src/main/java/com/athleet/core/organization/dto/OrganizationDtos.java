@@ -3,6 +3,7 @@ package com.athleet.core.organization.dto;
 import com.athleet.core.iam.domain.AccessLevel;
 import com.athleet.core.iam.domain.AppModule;
 import com.athleet.core.organization.domain.OrgStatus;
+import com.athleet.core.settings.dto.SettingsDtos.SettingsView;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -48,6 +49,7 @@ public final class OrganizationDtos {
 
     /** What the signed-in user may do in an organization; drives the admin menu. */
     public record MyAccessResponse(OrganizationResponse organization, Map<AppModule, AccessLevel> permissions,
-                                   UUID centerId, int affiliateCount) {
+                                   UUID centerId, List<UUID> centerIds, int affiliateCount,
+                                   SettingsView settings) {
     }
 }

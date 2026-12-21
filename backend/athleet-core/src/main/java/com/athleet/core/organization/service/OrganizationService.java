@@ -24,6 +24,7 @@ import com.athleet.core.organization.dto.OrganizationDtos.MyAccessResponse;
 import com.athleet.core.organization.dto.OrganizationDtos.OrganizationRequest;
 import com.athleet.core.organization.dto.OrganizationDtos.OrganizationResponse;
 import com.athleet.core.organization.repository.OrganizationRepository;
+import com.athleet.core.settings.service.AcademySettingsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,9 +48,11 @@ public class OrganizationService {
     private final CurrentUser currentUser;
     private final DefaultRoles defaultRoles;
     private final AuditService audit;
+    private final AcademySettingsService settings;
 
     public OrganizationService(OrganizationRepository organizations, MembershipRepository memberships, RoleRepository roles,
-                               AccessService access, CurrentUser currentUser, DefaultRoles defaultRoles, AuditService audit) {
+                               AccessService access, CurrentUser currentUser, DefaultRoles defaultRoles, AuditService audit,
+                               AcademySettingsService settings) {
         this.organizations = organizations;
         this.memberships = memberships;
         this.roles = roles;
@@ -57,6 +60,7 @@ public class OrganizationService {
         this.currentUser = currentUser;
         this.defaultRoles = defaultRoles;
         this.audit = audit;
+        this.settings = settings;
     }
 
     /** Organizations for the selector: primaries (with the affiliates the user can open) and directly-joined affiliates. */
@@ -104,7 +108,8 @@ public class OrganizationService {
         OrgAccess a = access.resolve(orgId);
         Organization org = organizations.findById(orgId).orElseThrow();
         int affiliates = org.isPrimary() ? organizations.findByParentIdOrderByNameAsc(orgId).size() : 0;
-        return new MyAccessResponse(response(org), a.permissions(), a.centerId(), affiliates);
+        return new MyAccessResponse(response(org), a.permissions(), a.fixedCenter(),
+                a.centerIds() == null ? null : List.copyOf(a.centerIds()), affiliates, settings.current(orgId));
     }
 
     @Transactional(readOnly = true)

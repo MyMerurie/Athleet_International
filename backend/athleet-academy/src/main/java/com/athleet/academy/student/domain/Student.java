@@ -65,6 +65,9 @@ public class Student extends BaseEntity {
     @Enumerated(EnumType.STRING) @Column(name = "dominant_side") private DominantSide dominantSide;
     @Column(name = "medical_condition") private String medicalCondition;
     @Column(name = "kit_size") private String kitSize;
+    private String instagram;
+    private String facebook;
+    private String linkedin;
 
     @ElementCollection
     @CollectionTable(name = "student_tag", joinColumns = @JoinColumn(name = "student_id"))
@@ -170,6 +173,15 @@ public class Student extends BaseEntity {
     public void setMedicalCondition(String medicalCondition) { this.medicalCondition = medicalCondition; }
     public String getKitSize() { return kitSize; }
     public void setKitSize(String kitSize) { this.kitSize = kitSize; }
+    public String getInstagram() { return instagram; }
+    public String getFacebook() { return facebook; }
+    public String getLinkedin() { return linkedin; }
+
+    public void setSocialHandles(String instagramHandle, String facebookHandle, String linkedinHandle) {
+        this.instagram = instagramHandle;
+        this.facebook = facebookHandle;
+        this.linkedin = linkedinHandle;
+    }
     public List<StudentContact> getContacts() { return contacts; }
     public Set<String> getTags() { return tags; }
     public StudentStatus getStatus() { return status; }

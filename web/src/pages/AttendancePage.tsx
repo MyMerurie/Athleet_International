@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { Alert, Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../api/client';
 import type { Page, SessionBatch, SessionSummary } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { EmptyState, PageHeader, Segmented, SquarePagination, TableCard } from '../components/common';
+import { EmptyState, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard } from '../components/common';
+import { MyAttendanceDialog } from '../components/MyAttendanceDialog';
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import { Loading } from '../App';
 import { SessionDialog } from './attendance/SessionDialog';
 import { StaffInOut } from './attendance/StaffInOut';
 import { CenterSelect, StatusChip, today } from './attendance/shared';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
 
 const PAGE_SIZE = 10;
 
@@ -55,6 +59,7 @@ function MarkStudents() {
                   <TableCell align="center"><Count n={b.present} tone="green" /></TableCell>
                   <TableCell align="center"><Count n={b.absent} tone="red" /></TableCell>
                   <TableCell align="center">{b.sessionId ? b.total : '-'}</TableCell>
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">Open attendance</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -110,6 +115,7 @@ function Approvals() {
                   <TableCell align="center"><StatusChip status={s.status} /></TableCell>
                   <TableCell align="center"><Count n={s.present} tone="green" /></TableCell>
                   <TableCell align="center"><Count n={s.absent} tone="red" /></TableCell>
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">Open attendance</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -127,18 +133,25 @@ export function AttendancePage() {
   const { can } = useOrg();
   const approver = can('ATTENDANCE_APPROVAL', 'MANAGE');
   const [tab, setTab] = useState<AttTab>('mark');
+  const [punching, setPunching] = useState(false);
+  // Approvals and other people's shifts are a supervisor's job; a coach marks students and punches in for themselves.
   const tabs: { value: AttTab; label: string }[] = [
     { value: 'mark', label: 'Mark Students' },
-    ...(approver ? [{ value: 'approvals' as const, label: 'Approvals' }] : []),
-    { value: 'staff', label: 'Staff In/Out' },
+    ...(approver ? [{ value: 'approvals' as const, label: 'Approvals' }, { value: 'staff' as const, label: 'Staff In/Out' }] : []),
   ];
   return (
     <>
       <PageHeader title="Attendance" subtitle="Mark, approve and track attendance"
-        actions={<Segmented value={tab} options={tabs} onChange={setTab} />} />
+        actions={
+          <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" alignItems="center">
+            {tabs.length > 1 && <PageTabs value={tab} options={tabs} onChange={setTab} />}
+            <HeaderButton icon={<AccessTimeOutlinedIcon />} onClick={() => setPunching(true)}>My attendance</HeaderButton>
+          </Stack>
+        } />
+      <MyAttendanceDialog open={punching} onClose={() => setPunching(false)} />
       {tab === 'mark' && <MarkStudents />}
       {tab === 'approvals' && approver && <Approvals />}
-      {tab === 'staff' && <StaffInOut />}
+      {tab === 'staff' && approver && <StaffInOut />}
     </>
   );
 }

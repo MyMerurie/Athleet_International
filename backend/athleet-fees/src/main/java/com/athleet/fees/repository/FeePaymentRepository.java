@@ -1,5 +1,6 @@
 package com.athleet.fees.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.fees.domain.FeePayment;
 import com.athleet.fees.domain.PaymentMode;
 import com.athleet.fees.domain.PaymentStatus;
@@ -27,7 +28,7 @@ public interface FeePaymentRepository extends JpaRepository<FeePayment, UUID>, J
     @Query("""
             select p from FeePayment p
             where p.organizationId = :orgId
-              and (:centerId is null or p.centerId = :centerId)
+              and (:#{#scope.all()} = true or p.centerId in :#{#scope.ids()})
               and (:studentId is null or p.studentId = :studentId)
               and (:status is null or p.status = :status)
               and (:mode is null or p.paymentMode = :mode)
@@ -35,17 +36,17 @@ public interface FeePaymentRepository extends JpaRepository<FeePayment, UUID>, J
               and (:toTs is null or p.createdAt <= :toTs)
             order by p.createdAt desc
             """)
-    Page<FeePayment> search(UUID orgId, UUID centerId, UUID studentId, PaymentStatus status, PaymentMode mode,
+    Page<FeePayment> search(UUID orgId, CenterScope scope, UUID studentId, PaymentStatus status, PaymentMode mode,
                             Instant fromTs, Instant toTs, Pageable pageable);
 
     @Query("""
             select p from FeePayment p
             where p.organizationId = :orgId
-              and (:centerId is null or p.centerId = :centerId)
+              and (:#{#scope.all()} = true or p.centerId in :#{#scope.ids()})
               and p.status = com.athleet.fees.domain.PaymentStatus.COMPLETED
               and (:fromTs is null or p.paidAt >= :fromTs)
               and (:toTs is null or p.paidAt <= :toTs)
             order by p.paidAt desc
             """)
-    List<FeePayment> completedForReport(UUID orgId, UUID centerId, Instant fromTs, Instant toTs);
+    List<FeePayment> completedForReport(UUID orgId, CenterScope scope, Instant fromTs, Instant toTs);
 }

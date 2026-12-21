@@ -32,6 +32,7 @@ import com.athleet.core.iam.domain.AccessLevel;
 import com.athleet.core.iam.domain.AppModule;
 import com.athleet.core.iam.service.AccessService;
 import com.athleet.core.iam.service.OrgAccess;
+import com.athleet.core.settings.service.AcademySettingsService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -65,10 +66,11 @@ public class StudentService {
     private final AuditService audit;
     private final StudentHistoryService history;
     private final StudentConfigService config;
+    private final AcademySettingsService settings;
 
     public StudentService(AccessService access, StudentRepository students, CenterRepository centers,
                           BatchRepository batches, AuditService audit, StudentHistoryService history,
-                          StudentConfigService config) {
+                          StudentConfigService config, AcademySettingsService settings) {
         this.access = access;
         this.students = students;
         this.centers = centers;
@@ -76,18 +78,14 @@ public class StudentService {
         this.audit = audit;
         this.history = history;
         this.config = config;
+        this.settings = settings;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<StudentSummary> list(UUID orgId, StudentStatus status, UUID centerId, UUID batchId,
                                              String search, int page, int size, String sort) {
         OrgAccess a = access.require(orgId, AppModule.STUDENT, AccessLevel.VIEW);
-        UUID scopeCenter = centerId;
-        if (!a.allCenters()) {
-            if (centerId != null) a.requireCenter(centerId);
-            scopeCenter = a.centerId();
-        }
-        Page<Student> result = students.search(orgId, status == null ? StudentStatus.ACTIVE : status, scopeCenter,
+        Page<Student> result = students.search(orgId, status == null ? StudentStatus.ACTIVE : status, a.scope(centerId),
                 batchId, Text.likePattern(search),
                 Pages.of(page, size, sort, SORTS, Sort.by("firstName").and(Sort.by("id"))));
         Names names = names(result.getContent());
@@ -139,6 +137,8 @@ public class StudentService {
         long studentNo = students.nextStudentNo();
         Student s = new Student(orgId, studentNo, req.centerId(), Text.clean(req.firstName()), StudentStatus.ACTIVE);
         apply(s, req);
+        // The bulk import never carries handles, so it does not pay for this look-up.
+        if (hasHandles(req.instagram(), req.facebook(), req.linkedin()) && collectsHandles(orgId)) applyHandles(s, req);
         if (cfg.isUniqueIdAuto()) {
             // A generated value can only clash with a hand-typed one that used the same text.
             s.setUniqueId(StudentConfigService.generated(cfg, studentNo));
@@ -222,6 +222,8 @@ public class StudentService {
         s.setCenterId(req.centerId());
         s.replaceBatches(req.batchIds());
         apply(s, req);
+        // While the switch is off the form does not show the handles, so whatever is stored is left alone.
+        if (collectsHandles(orgId)) applyHandles(s, req);
         if (autoUniqueId) s.setUniqueId(keptUniqueId);
         audit.record(orgId, a.userId(), "STUDENT", s.getId(), "UPDATE", null);
         Names now = names(List.of(s));
@@ -334,6 +336,18 @@ public class StudentService {
         }
     }
 
+    private boolean collectsHandles(UUID orgId) {
+        return settings.current(orgId).socialMediaHandles();
+    }
+
+    private static boolean hasHandles(String instagram, String facebook, String linkedin) {
+        return Text.clean(instagram) != null || Text.clean(facebook) != null || Text.clean(linkedin) != null;
+    }
+
+    private static void applyHandles(Student s, StudentRequest r) {
+        s.setSocialHandles(Text.clean(r.instagram()), Text.clean(r.facebook()), Text.clean(r.linkedin()));
+    }
+
     private static String normalizeEmail(String email) {
         String e = Text.clean(email);
         return e == null ? null : e.toLowerCase(Locale.ROOT);
@@ -348,11 +362,14 @@ public class StudentService {
     }
 
     private StudentResponse toResponse(Student s, Names n) {
+        boolean handles = hasHandles(s.getInstagram(), s.getFacebook(), s.getLinkedin())
+                && collectsHandles(s.getOrganizationId());
         return new StudentResponse(s.getId(), s.getStudentNo(), n.center(s.getCenterId()), n.batches(s.getBatchIds()),
                 s.getFirstName(), s.getLastName(), s.getEmail(), s.getGender(), s.getDateOfBirth(), age(s.getDateOfBirth()),
                 s.getCountryCode(), s.getMobile(), s.getUniqueId(), s.getBloodGroup(), s.getCountry(), s.getState(),
                 s.getCity(), s.getAddress(), s.getPinCode(), s.getSchoolName(), s.getSchoolAddress(), s.getGrade(),
                 s.getDominantSide(), s.getMedicalCondition(), s.getKitSize(),
+                handles ? s.getInstagram() : null, handles ? s.getFacebook() : null, handles ? s.getLinkedin() : null,
                 s.getContacts().stream().map(c -> new ContactResponse(c.getName(), c.getRelationship(), c.getCountryCode(),
                         c.getMobile(), c.getEmail())).toList(),
                 sortedTags(s), s.getStatus());

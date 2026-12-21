@@ -1,5 +1,6 @@
 package com.athleet.academy.assessment.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.common.AgeBand;
 import com.athleet.academy.student.domain.Gender;
 import org.springframework.jdbc.core.RowMapper;
@@ -25,20 +26,20 @@ import java.util.UUID;
 public class ReportQueries {
 
     /** Which results count. Everything but the academy is optional. */
-    public record Scope(UUID orgId, UUID assessmentId, UUID centerId, UUID batchId, UUID studentId, Gender gender,
+    public record Scope(UUID orgId, UUID assessmentId, CenterScope centers, UUID batchId, UUID studentId, Gender gender,
                         AgeBand ageBand, LocalDate from, LocalDate to) {
 
-        public static Scope assessment(UUID orgId, UUID assessmentId, UUID centerId, UUID batchId, Gender gender,
+        public static Scope assessment(UUID orgId, UUID assessmentId, CenterScope centers, UUID batchId, Gender gender,
                                        AgeBand ageBand) {
-            return new Scope(orgId, assessmentId, centerId, batchId, null, gender, ageBand, null, null);
+            return new Scope(orgId, assessmentId, centers, batchId, null, gender, ageBand, null, null);
         }
 
-        public static Scope period(UUID orgId, UUID centerId, LocalDate from, LocalDate to) {
-            return new Scope(orgId, null, centerId, null, null, null, null, from, to);
+        public static Scope period(UUID orgId, CenterScope centers, LocalDate from, LocalDate to) {
+            return new Scope(orgId, null, centers, null, null, null, null, from, to);
         }
 
         public static Scope student(UUID orgId, UUID studentId) {
-            return new Scope(orgId, null, null, null, studentId, null, null, null, null);
+            return new Scope(orgId, null, CenterScope.everyCenter(), null, studentId, null, null, null, null);
         }
     }
 
@@ -107,7 +108,7 @@ public class ReportQueries {
               where sc.organization_id = :orgId
                 and (sc.numeric_value is not null or sc.option_label is not null)
                 and (cast(:assessmentId as uuid) is null or sc.assessment_id = cast(:assessmentId as uuid))
-                and (cast(:centerId as uuid) is null or b.center_id = cast(:centerId as uuid))
+                and (cast(:filterAll as boolean) or b.center_id in (:centerIds))
                 and (cast(:batchId as uuid) is null or b.batch_id = cast(:batchId as uuid))
                 and (cast(:studentId as uuid) is null or sc.student_id = cast(:studentId as uuid))
                 and (cast(:gender as varchar) is null or s.gender = cast(:gender as varchar))
@@ -309,7 +310,7 @@ public class ReportQueries {
                 join student s on s.center_id = c.id and s.status = 'ACTIVE'
                 left join seen on seen.student_id = s.id
                 where c.organization_id = :orgId
-                  and (cast(:centerId as uuid) is null or c.id = cast(:centerId as uuid))
+                  and (cast(:filterAll as boolean) or c.id in (:centerIds))
                 group by c.id, c.name order by lower(c.name)
                 """, params(scope), (rs, i) -> new ClassCount(uuid(rs, "id"), rs.getString("name"),
                 rs.getLong("active"), rs.getLong("assessed")));
@@ -321,7 +322,7 @@ public class ReportQueries {
                 with sheets as (
                   select assessment_id, status, assessed_on from assessment_batch
                   where organization_id = :orgId
-                    and (cast(:centerId as uuid) is null or center_id = cast(:centerId as uuid))
+                    and (cast(:filterAll as boolean) or center_id in (:centerIds))
                 ),
                 done as (
                   select assessment_id from sheets group by assessment_id
@@ -361,7 +362,8 @@ public class ReportQueries {
         return new MapSqlParameterSource()
                 .addValue("orgId", s.orgId(), Types.OTHER)
                 .addValue("assessmentId", s.assessmentId(), Types.OTHER)
-                .addValue("centerId", s.centerId(), Types.OTHER)
+                .addValue("filterAll", s.centers().all(), Types.BOOLEAN)
+                .addValue("centerIds", s.centers().ids())
                 .addValue("batchId", s.batchId(), Types.OTHER)
                 .addValue("studentId", s.studentId(), Types.OTHER)
                 .addValue("gender", s.gender() == null ? null : s.gender().name(), Types.VARCHAR)

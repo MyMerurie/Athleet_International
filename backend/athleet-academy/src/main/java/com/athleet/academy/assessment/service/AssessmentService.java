@@ -1,5 +1,6 @@
 package com.athleet.academy.assessment.service;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.assessment.domain.Assessment;
 import com.athleet.academy.assessment.domain.AssessmentBatch;
 import com.athleet.academy.assessment.domain.AssessmentTest;
@@ -118,7 +119,7 @@ public class AssessmentService {
 
         List<Center> classes = centers.findByOrganizationIdInOrderByNameAsc(List.of(orgId)).stream()
                 .filter(c -> c.getStatus() == ActiveStatus.ACTIVE)
-                .filter(c -> a.allCenters() || c.getId().equals(a.centerId())).toList();
+                .filter(c -> a.inScope(c.getId())).toList();
         List<Batch> inScope = classes.isEmpty() ? List.of()
                 : batches.findByCenterIdInOrderByNameAsc(classes.stream().map(Center::getId).toList()).stream()
                 .filter(b -> b.getStatus() == ActiveStatus.ACTIVE).toList();
@@ -138,10 +139,7 @@ public class AssessmentService {
     public PageResponse<AssessmentSummary> list(UUID orgId, UUID centerId, String search, Progress progress,
                                                 int page, int size) {
         OrgAccess a = access.require(orgId, AppModule.ASSESSMENT, AccessLevel.VIEW);
-        if (centerId != null) {
-            a.requireCenter(centerId);
-        }
-        UUID scope = a.allCenters() ? centerId : a.centerId();
+        CenterScope scope = a.scope(centerId);
         Page<Assessment> found = assessments.search(orgId, scope, Text.likePattern(search),
                 progress == Progress.OPEN, progress == Progress.COMPLETED,
                 Pages.of(page, size, null, Map.of(), Sort.unsorted()));
@@ -151,7 +149,7 @@ public class AssessmentService {
         List<AssessmentBatch> every = assessmentBatches.findByAssessmentIdIn(found.stream().map(Assessment::getId).toList());
         Map<UUID, List<AssessmentBatch>> everyByAssessment = every.stream()
                 .collect(Collectors.groupingBy(AssessmentBatch::getAssessmentId));
-        List<AssessmentBatch> rows = every.stream().filter(r -> scope == null || r.getCenterId().equals(scope)).toList();
+        List<AssessmentBatch> rows = every.stream().filter(r -> scope.contains(r.getCenterId())).toList();
         Counts counts = counts(orgId, rows);
         Map<UUID, String> testNames = tests.findAllById(found.stream().flatMap(x -> x.getTestIds().stream()).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(AssessmentTest::getId, AssessmentTest::getName));
@@ -177,7 +175,8 @@ public class AssessmentService {
     @Transactional
     public AssessmentDetail create(UUID orgId, AssessmentRequest r) {
         OrgAccess a = access.require(orgId, AppModule.ASSESSMENT, AccessLevel.MANAGE);
-        Assessment assessment = new Assessment(orgId, a.centerId(), a.userId());
+        // A class role's assessment belongs to its class; a cluster role with several classes owns it as its creator.
+        Assessment assessment = new Assessment(orgId, a.fixedCenter(), a.userId());
         apply(a, assessment, r, List.of(), true);
         audit.record(orgId, a.userId(), "ASSESSMENT", assessment.getId(), "CREATE",
                 "tests=" + r.testIds().size() + " batches=" + r.batchIds().size());
@@ -210,12 +209,12 @@ public class AssessmentService {
 
     // ---------------------------------------------------------------- shared with score entry
 
-    /** The assessment if the caller may see it; a class role sees only those its class takes part in. */
+    /** The assessment if the caller may see it; a class role sees only those one of its classes takes part in. */
     Assessment load(OrgAccess a, UUID assessmentId) {
         Assessment assessment = assessments.findByIdAndOrganizationId(assessmentId, a.organizationId())
                 .orElseThrow(AssessmentService::missing);
         if (!a.allCenters() && assessmentBatches.findByAssessmentId(assessmentId).stream()
-                .noneMatch(r -> r.getCenterId().equals(a.centerId()))) {
+                .noneMatch(r -> a.inScope(r.getCenterId()))) {
             throw missing();
         }
         return assessment;
@@ -231,8 +230,11 @@ public class AssessmentService {
         if (!a.can(AppModule.ASSESSMENT, AccessLevel.MANAGE)) {
             return false;
         }
-        return a.allCenters() || (a.centerId().equals(x.getCenterId())
-                && rows.stream().allMatch(r -> r.getCenterId().equals(a.centerId())));
+        if (a.allCenters()) {
+            return true;
+        }
+        boolean owner = x.getCenterId() != null ? a.inScope(x.getCenterId()) : a.userId().equals(x.getCreatedByUserId());
+        return owner && rows.stream().allMatch(r -> a.inScope(r.getCenterId()));
     }
 
     private static void requireChange(OrgAccess a, Assessment x, List<AssessmentBatch> rows) {
@@ -316,7 +318,7 @@ public class AssessmentService {
     private AssessmentDetail detail(OrgAccess a, Assessment x) {
         List<AssessmentBatch> every = assessmentBatches.findByAssessmentId(x.getId());
         List<AssessmentBatch> mine = every.stream()
-                .filter(r -> a.allCenters() || r.getCenterId().equals(a.centerId())).toList();
+                .filter(r -> a.inScope(r.getCenterId())).toList();
         Counts counts = counts(a.organizationId(), mine);
         Map<UUID, String> batchNames = batches.findByIdIn(mine.stream().map(AssessmentBatch::getBatchId).toList()).stream()
                 .collect(Collectors.toMap(Batch::getId, Batch::getName));

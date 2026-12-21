@@ -16,7 +16,7 @@ import type {
   StudentSummary,
 } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { PageHeader } from '../components/common';
+import { ConfirmDialog, EmptyState, PageHeader, Panel } from '../components/common';
 import { Loading } from '../App';
 
 function NewMessageWizard({
@@ -33,7 +33,9 @@ function NewMessageWizard({
   onSent: (count: number, channel: MessageChannel) => void;
 }) {
   const [step, setStep] = useState(0);
-  const [scope, setScope] = useState<RecipientScope>(centerRestrictedId ? 'CENTER' : 'ACADEMY');
+  // Only head office messages the whole academy; class and cluster roles message their own classes or batches.
+  const academyAllowed = useOrg().allCenters;
+  const [scope, setScope] = useState<RecipientScope>(academyAllowed ? 'ACADEMY' : 'CENTER');
   const [centerId, setCenterId] = useState(centerRestrictedId ?? '');
   const [batchId, setBatchId] = useState('');
   const [selectedStudents, setSelectedStudents] = useState<StudentSummary[]>([]);
@@ -129,7 +131,7 @@ function NewMessageWizard({
               value={scope}
               onChange={(e) => { setScope(e.target.value as RecipientScope); setBatchId(''); }}
             >
-              {!centerRestrictedId && <MenuItem value="ACADEMY">Academy</MenuItem>}
+              {academyAllowed && <MenuItem value="ACADEMY">Academy</MenuItem>}
               <MenuItem value="CENTER">{centerLabel}</MenuItem>
               <MenuItem value="BATCH">Batch</MenuItem>
               <MenuItem value="STUDENT_STAFF">Student / Staff</MenuItem>
@@ -166,6 +168,8 @@ function NewMessageWizard({
                   options={studentsQuery.data?.items ?? []}
                   getOptionLabel={(s) => `${s.firstName} ${s.lastName ?? ''} (#${s.studentNo})`.trim()}
                   value={selectedStudents}
+                  loading={studentsQuery.isLoading}
+                  noOptionsText="No students to message"
                   onChange={(_, v) => setSelectedStudents(v)}
                   renderInput={(p) => <TextField {...p} label="Students" placeholder="Select students" />}
                 />
@@ -176,6 +180,8 @@ function NewMessageWizard({
                   getOptionKey={(s) => s.id}
                   isOptionEqualToValue={(a, b) => a.id === b.id}
                   value={selectedStaff}
+                  loading={staffQuery.isLoading}
+                  noOptionsText="No staff to message"
                   onChange={(_, v) => setSelectedStaff(v)}
                   renderInput={(p) => <TextField {...p} label="Staff" placeholder="Select staff" />}
                 />
@@ -301,6 +307,7 @@ export function MessagingPage() {
   const [composeOpen, setComposeOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [deleting, setDeleting] = useState<MessageTemplate | null>(null);
 
   const inboxQuery = useQuery({
     queryKey: ['messaging-inbox', orgId, inboxPage],
@@ -330,7 +337,12 @@ export function MessagingPage() {
 
   const deleteTemplateMut = useMutation({
     mutationFn: (id: string) => api.del(`/orgs/${orgId}/messaging/templates/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['messaging-templates', orgId] }),
+    onSuccess: () => {
+      setFeedback({ ok: true, text: 'Template deleted.' });
+      qc.invalidateQueries({ queryKey: ['messaging-templates', orgId] });
+    },
+    onError: (e) => setFeedback({ ok: false, text: errorMessage(e) }),
+    onSettled: () => setDeleting(null),
   });
 
   return (
@@ -354,7 +366,7 @@ export function MessagingPage() {
         {tab === 0 && (
           inboxQuery.isLoading ? <Loading /> : inboxQuery.isError ? <Alert severity="error">{errorMessage(inboxQuery.error)}</Alert> : (
             inboxQuery.data?.items.length === 0 ? (
-              <Card variant="outlined"><CardContent><Typography color="text.secondary">Notification not available</Typography></CardContent></Card>
+              <Panel><EmptyState text="No messages yet." /></Panel>
             ) : (
               <Stack spacing={2}>
                 <Card variant="outlined">
@@ -477,8 +489,8 @@ export function MessagingPage() {
                           {t.subject && <Typography variant="body2" fontWeight={500}>{t.subject}</Typography>}
                           <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{t.body}</Typography>
                         </Box>
-                        {manage && (
-                          <IconButton size="small" color="error" onClick={() => deleteTemplateMut.mutate(t.id)} aria-label="Delete template">
+                        {t.canDelete && (
+                          <IconButton size="small" color="error" onClick={() => setDeleting(t)} aria-label="Delete template">
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         )}
@@ -491,6 +503,10 @@ export function MessagingPage() {
           </Stack>
         )}
       </Stack>
+
+      <ConfirmDialog open={!!deleting} danger title="Delete template" confirmLabel="Delete"
+        text={`Delete the template "${deleting?.name}"? This cannot be undone.`} onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && deleteTemplateMut.mutateAsync(deleting.id).catch(() => {})} />
 
       {composeOpen && (
         <NewMessageWizard

@@ -53,3 +53,19 @@ Prerequisites: JDK 17, Maven 3.9+, Node 20+, PostgreSQL 16.
 4. Web: `cd web && npm install && npm run dev` → http://localhost:5173 (proxies `/api` to the backend).
 
 In the `dev` profile invite and reset links are written to the backend log instead of being emailed.
+
+### Health checks and logs
+
+Public, no login needed (they return only `UP`/`DOWN`; the `dev` profile also shows each check's details):
+
+| URL | Use for | Checks |
+|---|---|---|
+| `/actuator/health/liveness` | restart the process when DOWN | the app itself, nothing external |
+| `/actuator/health/readiness` | send traffic only when UP | database, file storage |
+| `/actuator/health` | overall status | everything (also disk space) |
+
+Every request gets a request id: sent back as the `X-Request-Id` response header, printed on each log line as
+`[requestId userId]`, and shown as the "Reference" of a 500 error, so a user's error message leads straight to the log.
+One access line is logged per request (method, path, status, time; never the query string or body). Successful
+health probes are not logged. Optional settings: `LOG_LEVEL_APP`, `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` for JSON
+logs, `LOGGING_FILE_NAME` for a rolling file (see `backend/.env.example`).

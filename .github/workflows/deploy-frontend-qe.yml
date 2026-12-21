@@ -1,0 +1,66 @@
+name: Deploy Athleet Frontend to AWS S3 / CloudFront (QE)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-frontend-qe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: qe
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Build Application
+        run: npm run build
+        working-directory: web
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-2
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync ./web/dist "s3://${{ vars.S3_BUCKET }}" \
+            --delete \
+            --exclude "index.html" \
+            --exclude "version.json" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws s3 cp ./web/dist/index.html "s3://${{ vars.S3_BUCKET }}/index.html" \
+            --cache-control "no-cache, no-store, must-revalidate, proxy-revalidate, max-age=0"
+
+          if [ -f ./web/dist/version.json ]; then
+            aws s3 cp ./web/dist/version.json "s3://${{ vars.S3_BUCKET }}/version.json" \
+              --cache-control "no-cache, no-store, must-revalidate, proxy-revalidate, max-age=0"
+          fi
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/index.html" "/version.json" "/*"

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack,
   TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../../api/client';
 import type {
   AssessmentParameter, AssessmentTestDetail, BetterWhen, CommentRule, ScoreType, TestStatus,
@@ -16,14 +16,13 @@ import { BRAND } from '../../theme';
 
 const MAX_OPTIONS = 20;
 
-/** Forgets every cached test bank query, so lists, counts and areas are read again. */
+/** Forgets every cached test bank query, so lists and counts are read again. */
 export function useRefreshTestBank() {
   const { orgId } = useOrg();
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: ['assessment-tests', orgId] });
     qc.invalidateQueries({ queryKey: ['assessment-test', orgId] });
-    qc.invalidateQueries({ queryKey: ['assessment-areas', orgId] });
   };
 }
 
@@ -121,12 +120,6 @@ export function ParameterDialog({ open, testId, parameter, onClose }: {
     setError(null);
   }, [open, parameter?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const areas = useQuery({
-    queryKey: ['assessment-areas', orgId],
-    queryFn: () => api.get<string[]>(`/orgs/${orgId}/assessment/areas`),
-    enabled: open,
-  });
-
   const dropdown = scoreType === 'DROPDOWN';
   const filled = options.map((o) => o.trim()).filter(Boolean);
   const ready = !!name.trim() && !!area.trim() && (dropdown ? filled.length >= 2 : !!unit.trim());
@@ -152,12 +145,9 @@ export function ParameterDialog({ open, testId, parameter, onClose }: {
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)}
             error={!!errors.name} helperText={errors.name} inputProps={{ maxLength: 120 }} />
-          <Autocomplete freeSolo options={areas.data ?? []} inputValue={area} onInputChange={(_, v) => setArea(v)}
-            renderInput={(p) => (
-              <TextField {...p} label="Area" required error={!!errors.area}
-                helperText={errors.area ?? 'For example Speed, Endurance or Flexibility'}
-                inputProps={{ ...p.inputProps, maxLength: 60 }} />
-            )} />
+          <TextField label="Area" required value={area} onChange={(e) => setArea(e.target.value)}
+            error={!!errors.area} helperText={errors.area ?? 'For example Speed, Endurance or Flexibility'}
+            inputProps={{ maxLength: 60 }} />
           <TextField label="Description" multiline minRows={2} value={description}
             onChange={(e) => setDescription(e.target.value)}
             error={!!errors.description} helperText={errors.description} inputProps={{ maxLength: 500 }} />

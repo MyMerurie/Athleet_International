@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Button, IconButton, Menu, MenuItem, Table, TableBody, TableCell, TableHead, TableRow,
+  Alert, Button, IconButton, Menu, MenuItem, TableBody, TableCell, TableHead, TableRow,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -14,6 +14,7 @@ import {
 import { BatchDialog, BatchesDialog, ClassDialog } from './ClassDialogs';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
 
 const PAGE_SIZE = 10;
 
@@ -23,7 +24,7 @@ export function plural(label: string) {
 }
 
 export function ClassesPage() {
-  const { orgId, can, centerLabel, access } = useOrg();
+  const { orgId, can, centerLabel, allCenters } = useOrg();
   const qc = useQueryClient();
   const manage = can('CENTER', 'MANAGE');
   const [search, setSearch] = useState('');
@@ -70,7 +71,7 @@ export function ClassesPage() {
       <TableCard
         search={search}
         onSearch={(v) => { setSearch(v); setPage(0); }}
-        onAdd={manage && !access.centerId ? () => setDialog({ open: true }) : undefined}
+        onAdd={manage && allCenters ? () => setDialog({ open: true }) : undefined}
         addLabel={`Add ${centerLabel}`}
         footer={<SquarePagination page={page} size={PAGE_SIZE} total={list.data?.total ?? 0} onPage={setPage} />}
       >
@@ -117,7 +118,7 @@ export function ClassesPage() {
         <MenuItem onClick={() => menu && act('batches', menu.row)}>View Batches</MenuItem>
         {manage && <MenuItem onClick={() => menu && act('add-batch', menu.row)}>Add Batch</MenuItem>}
         {manage && <MenuItem onClick={() => menu && act('edit', menu.row)}>Edit {centerLabel}</MenuItem>}
-        {manage && !access.centerId && <MenuItem onClick={() => menu && act('delete', menu.row)} sx={{ color: 'error.main' }}>Delete {centerLabel}</MenuItem>}
+        {manage && allCenters && <MenuItem onClick={() => menu && act('delete', menu.row)} sx={{ color: 'error.main' }}>Delete {centerLabel}</MenuItem>}
       </Menu>
 
       <ClassDialog open={dialog.open} center={dialog.center} onClose={() => setDialog({ open: false })} />

@@ -1,5 +1,6 @@
 package com.athleet.fees.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.fees.domain.FeeInvoice;
 import com.athleet.fees.domain.InvoiceStatus;
 import com.athleet.fees.domain.OrderType;
@@ -20,7 +21,7 @@ public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, UUID> {
     @Query("""
             select i from FeeInvoice i
             where i.organizationId = :orgId
-              and (:centerId is null or i.centerId = :centerId)
+              and (:#{#scope.all()} = true or i.centerId in :#{#scope.ids()})
               and (:studentId is null or i.studentId = :studentId)
               and (:status is null or i.status = :status)
               and (:orderType is null or i.orderType = :orderType)
@@ -29,18 +30,18 @@ public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, UUID> {
               and (:search is null or lower(i.invoiceNumber) like :search or lower(i.description) like :search)
             order by i.dueDate desc, i.createdAt desc
             """)
-    Page<FeeInvoice> search(UUID orgId, UUID centerId, UUID studentId, InvoiceStatus status, OrderType orderType,
+    Page<FeeInvoice> search(UUID orgId, CenterScope scope, UUID studentId, InvoiceStatus status, OrderType orderType,
                             LocalDate fromDate, LocalDate toDate, String search, Pageable pageable);
 
     @Query("""
             select i from FeeInvoice i
             where i.organizationId = :orgId
-              and (:centerId is null or i.centerId = :centerId)
+              and (:#{#scope.all()} = true or i.centerId in :#{#scope.ids()})
               and (:fromDate is null or i.dueDate >= :fromDate)
               and (:toDate is null or i.dueDate <= :toDate)
             order by i.dueDate desc
             """)
-    List<FeeInvoice> findAllForReport(UUID orgId, UUID centerId, LocalDate fromDate, LocalDate toDate);
+    List<FeeInvoice> findAllForReport(UUID orgId, CenterScope scope, LocalDate fromDate, LocalDate toDate);
 
     List<FeeInvoice> findByAssignmentIdOrderByInstallmentNoAsc(UUID assignmentId);
 }

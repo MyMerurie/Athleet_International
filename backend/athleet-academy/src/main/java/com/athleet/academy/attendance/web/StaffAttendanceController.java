@@ -7,6 +7,7 @@ import com.athleet.academy.attendance.dto.AttendanceDtos.PunchInRequest;
 import com.athleet.academy.attendance.dto.AttendanceDtos.PunchOutRequest;
 import com.athleet.academy.attendance.dto.AttendanceDtos.ShiftDetail;
 import com.athleet.academy.attendance.dto.AttendanceDtos.ShiftResponse;
+import com.athleet.academy.attendance.dto.AttendanceDtos.StaffPick;
 import com.athleet.academy.attendance.service.StaffAttendanceService;
 import com.athleet.core.common.paging.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,6 +81,12 @@ public class StaffAttendanceController {
                                             @RequestParam(defaultValue = "20") int size,
                                             @RequestParam(required = false) @Size(max = 30) String sort) {
         return service.list(orgId, centerId, userId, from, to, page, size, sort);
+    }
+
+    @Operation(summary = "Active staff in scope, for Add shift and the In/Out filter (needs Attendance: view)")
+    @GetMapping("/people")
+    public List<StaffPick> people(@PathVariable UUID orgId) {
+        return service.staffPicks(orgId);
     }
 
     @Operation(summary = "One shift with short-lived selfie links")

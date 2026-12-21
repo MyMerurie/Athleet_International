@@ -9,6 +9,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
+import { plural } from './ClassesPage';
 import { MODULES, type AccessLevel, type AppModule, type Page, type Role, type RoleSummary, type RoleType } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import {
@@ -20,11 +21,11 @@ import { BRAND } from '../theme';
 const PAGE_SIZE = 10;
 
 export function roleTypeLabel(t: RoleType, centerLabel: string) {
-  return t === 'HEAD_OFFICE' ? 'Head Office' : t === 'CENTER' ? centerLabel : 'Student';
+  return t === 'HEAD_OFFICE' ? 'Head Office' : t === 'CLUSTER' ? 'Cluster' : t === 'CENTER' ? centerLabel : 'Student';
 }
 
 export function roleTypeTone(t: RoleType): 'blue' | 'green' | 'orange' {
-  return t === 'HEAD_OFFICE' ? 'blue' : t === 'CENTER' ? 'green' : 'orange';
+  return t === 'HEAD_OFFICE' || t === 'CLUSTER' ? 'blue' : t === 'CENTER' ? 'green' : 'orange';
 }
 
 function TypeCard({ selected, disabled, title, text, onClick }: {
@@ -86,6 +87,8 @@ function RoleDialog({ open, role, onClose }: { open: boolean; role?: Role; onClo
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2.5 }}>
           <TypeCard selected={roleType === 'HEAD_OFFICE'} disabled={!!role} title="Head Office" text="Administrative roles"
             onClick={() => setRoleType('HEAD_OFFICE')} />
+          <TypeCard selected={roleType === 'CLUSTER'} disabled={!!role} title="Cluster"
+            text={`Head office for chosen ${plural(centerLabel).toLowerCase()}`} onClick={() => setRoleType('CLUSTER')} />
           <TypeCard selected={roleType === 'CENTER'} disabled={!!role} title={centerLabel} text="Premise coaching roles"
             onClick={() => setRoleType('CENTER')} />
         </Stack>

@@ -16,14 +16,14 @@ public interface MessageCampaignRepository extends JpaRepository<MessageCampaign
 
     List<MessageCampaign> findByIdIn(Collection<UUID> ids);
 
-    /** What class staff may see: their own sends, and anything sent to their class or one of its batches. */
+    /** What class staff may see: their own sends, and anything sent to one of their classes or its batches. */
     @Query("""
             select c from MessageCampaign c where c.organizationId = :orgId
               and (c.senderUserId = :userId
-                   or (c.recipientScope = com.athleet.academy.messaging.domain.RecipientScope.CENTER and c.targetId = :centerId)
+                   or (c.recipientScope = com.athleet.academy.messaging.domain.RecipientScope.CENTER and c.targetId in :centerIds)
                    or (c.recipientScope = com.athleet.academy.messaging.domain.RecipientScope.BATCH and c.targetId in :batchIds))
             order by c.sentAt desc
             """)
-    Page<MessageCampaign> findVisibleToCenter(UUID orgId, UUID userId, UUID centerId, Collection<UUID> batchIds,
+    Page<MessageCampaign> findVisibleToCenters(UUID orgId, UUID userId, Collection<UUID> centerIds, Collection<UUID> batchIds,
                                              Pageable pageable);
 }

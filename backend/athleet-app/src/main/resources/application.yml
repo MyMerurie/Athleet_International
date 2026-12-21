@@ -43,6 +43,8 @@ server:
     include-message: never
     include-binding-errors: never
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  # On shutdown, readiness goes DOWN first and in-flight requests get time to finish.
+  shutdown: graceful
   servlet:
     session:
       tracking-modes: []
@@ -55,6 +57,21 @@ management:
   endpoint:
     health:
       show-details: never
+      # /actuator/health/liveness  - the process is alive (restart it if not); no external checks.
+      # /actuator/health/readiness - it can serve traffic: database and file storage reachable.
+      # /actuator/health           - overall status of every check.
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,storage
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
 
 springdoc:
   api-docs:
@@ -88,7 +105,17 @@ athleet:
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
+# Every line carries [requestId userId]. For JSON logs set LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs (or logstash);
+# to also write a rolling file set LOGGING_FILE_NAME (rolls at 10 MB, 7 days kept). Never log personal data or secrets.
 logging:
+  pattern:
+    correlation: "[%X{requestId:-} %X{userId:-}] "
   level:
     root: INFO
+    com.athleet: ${LOG_LEVEL_APP:INFO}
     org.hibernate.SQL: WARN
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 1GB

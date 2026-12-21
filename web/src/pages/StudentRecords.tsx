@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Table,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, 
   TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -12,6 +12,7 @@ import { useOrg } from '../org/OrgContext';
 import { ConfirmDialog, EmptyState, SectionCard, StatusPill, TableCard, clean, useForm } from '../components/common';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
 
 const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
@@ -136,7 +137,7 @@ export function StudentInjuries({ studentId, manage }: { studentId: string; mana
             {rows.map((i) => (
               <TableRow key={i.id} hover>
                 <TableCell sx={{ pl: 3, whiteSpace: 'nowrap' }}>{fmtDate(i.injuryDate)}</TableCell>
-                <TableCell>{i.bodyPart}</TableCell>
+                <TableCell data-primary>{i.bodyPart}</TableCell>
                 <TableCell align="center"><StatusPill label={titleCase(i.severity)} tone={SEVERITY_TONE[i.severity]} /></TableCell>
                 <TableCell>{i.recoveredOn ? fmtDate(i.recoveredOn) : <Box component="span" sx={{ color: BRAND.orange, fontWeight: 500 }}>Still injured</Box>}</TableCell>
                 <TableCell sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'text.secondary' }}>{i.description ?? '-'}</TableCell>

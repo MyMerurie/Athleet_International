@@ -69,7 +69,7 @@ public class BatchService {
 
     @Transactional(readOnly = true)
     public List<Option> options(UUID orgId, UUID centerId) {
-        OrgAccess a = access.require(orgId, AppModule.CENTER, AccessLevel.VIEW);
+        OrgAccess a = access.requireAnyView(orgId);
         centerService.load(a, centerId);
         return batches.findByCenterIdAndOrganizationIdOrderByNameAsc(centerId, orgId).stream()
                 .map(b -> new Option(b.getId(), b.getName(), b.getCenterId())).toList();

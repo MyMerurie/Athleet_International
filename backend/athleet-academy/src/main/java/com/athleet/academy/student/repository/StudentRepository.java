@@ -1,5 +1,6 @@
 package com.athleet.academy.student.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.student.domain.Student;
 import com.athleet.academy.student.domain.StudentStatus;
 import org.springframework.data.domain.Page;
@@ -24,7 +25,7 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
     // No entity graph here: fetching a collection with paging would page in memory. Batch ids load via batch fetching.
     @Query("""
             select s from Student s where s.organizationId = :orgId and s.status = :status
-              and (:centerId is null or s.centerId = :centerId)
+              and (:#{#scope.all()} = true or s.centerId in :#{#scope.ids()})
               and (:batchId is null or :batchId member of s.batchIds)
               and (:search is null
                    or lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like :search
@@ -32,7 +33,7 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
                    or coalesce(s.mobile, '') like :search
                    or cast(s.studentNo as string) like :search)
             """)
-    Page<Student> search(UUID orgId, StudentStatus status, UUID centerId, UUID batchId, String search, Pageable pageable);
+    Page<Student> search(UUID orgId, StudentStatus status, CenterScope scope, UUID batchId, String search, Pageable pageable);
 
     /** Roster of a batch for attendance: students currently active in it. */
     @Query("""
@@ -99,17 +100,17 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
 
     @Query("""
             select s.organizationId, s.centerId, s.gender, count(s) from Student s
-            where s.organizationId in :orgIds and s.status = com.athleet.academy.student.domain.StudentStatus.ACTIVE and (:centerId is null or s.centerId = :centerId)
+            where s.organizationId in :orgIds and s.status = com.athleet.academy.student.domain.StudentStatus.ACTIVE and (:#{#scope.all()} = true or s.centerId in :#{#scope.ids()})
             group by s.organizationId, s.centerId, s.gender
             """)
-    List<Object[]> headcountRows(Collection<UUID> orgIds, UUID centerId);
+    List<Object[]> headcountRows(Collection<UUID> orgIds, CenterScope scope);
 
     @Query("""
             select s.dateOfBirth from Student s
-            where s.organizationId in :orgIds and s.status = com.athleet.academy.student.domain.StudentStatus.ACTIVE and (:centerId is null or s.centerId = :centerId)
+            where s.organizationId in :orgIds and s.status = com.athleet.academy.student.domain.StudentStatus.ACTIVE and (:#{#scope.all()} = true or s.centerId in :#{#scope.ids()})
               and s.dateOfBirth is not null
             """)
-    List<LocalDate> birthDates(Collection<UUID> orgIds, UUID centerId);
+    List<LocalDate> birthDates(Collection<UUID> orgIds, CenterScope scope);
 
     private static Map<UUID, Long> toMap(List<Object[]> rows) {
         Map<UUID, Long> m = new HashMap<>();

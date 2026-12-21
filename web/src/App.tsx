@@ -30,10 +30,18 @@ import { ReportsPage } from './pages/assessment/ReportsPage';
 import { ReportDetailPage } from './pages/assessment/ReportDetailPage';
 import { CoachingDrillsPage } from './pages/drills/CoachingDrillsPage';
 import { DrillDetailPage } from './pages/drills/DrillDetailPage';
+import { LessonPlansPage } from './pages/drills/LessonPlansPage';
+import { LessonPlanPage } from './pages/drills/LessonPlanPage';
+import { LessonPlanEditorPage } from './pages/drills/LessonPlanEditorPage';
+import { ReportsLauncher } from './pages/reports/ReportsLauncher';
+import { TableReportPage } from './pages/reports/TableReportPage';
+import { AttendanceTrackerPage } from './pages/reports/AttendanceTrackerPage';
+import { ReportsOnly } from './pages/reports/shared';
 import { FeesPage } from './pages/FeesPage';
 import { ParentDashboardLayout } from './pages/parent-dashboard/ParentDashboardLayout';
 import { ParentHomePage } from './pages/parent-dashboard/ParentHomePage';
 import { ParentPlaceholderPage } from './pages/parent-dashboard/ParentPlaceholderPage';
+import { LaptopOnly } from './components/LaptopOnly';
 
 export function Loading() {
   return (
@@ -75,24 +83,30 @@ export function App() {
         <Route path="students/:studentId" element={<StudentProfilePage />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="classes" element={<ClassesPage />} />
-        <Route path="roles" element={<RolesPage />} />
-        <Route path="staff" element={<StaffPage />} />
-        <Route path="messaging" element={<MessagingPage />} />
-        <Route path="posts" element={<PostsPage />} />
+        <Route path="roles" element={<LaptopOnly title="Roles"><RolesPage /></LaptopOnly>} />
+        <Route path="staff" element={<LaptopOnly title="Staff"><StaffPage /></LaptopOnly>} />
+        <Route path="messaging" element={<LaptopOnly title="Messaging"><MessagingPage /></LaptopOnly>} />
+        <Route path="posts" element={<LaptopOnly title="Posts"><PostsPage /></LaptopOnly>} />
         <Route path="request" element={<RequestPage />} />
-        <Route path="expense" element={<ExpensePage />} />
+        <Route path="expense" element={<LaptopOnly title="Expense"><ExpensePage /></LaptopOnly>} />
         <Route path="assessment" element={<AssessmentPage />} />
         <Route path="assessment/tests" element={<TestBankPage />} />
         <Route path="assessment/tests/:testId" element={<TestDetailPage />} />
         <Route path="assessment/:assessmentId" element={<AssessmentRunPage />} />
         <Route path="assessment/:assessmentId/batches/:batchId" element={<ScoreSheetPage />} />
-        <Route path="reports" element={<ComingSoonPage module="reports" />} />
+        <Route path="reports" element={<ReportsOnly><ReportsLauncher /></ReportsOnly>} />
+        <Route path="reports/attendance-tracker" element={<ReportsOnly><AttendanceTrackerPage /></ReportsOnly>} />
+        <Route path="reports/:slug" element={<ReportsOnly><TableReportPage /></ReportsOnly>} />
         <Route path="reports/assessments" element={<ReportsPage />} />
         <Route path="reports/assessments/:assessmentId" element={<ReportDetailPage />} />
         <Route path="coaching-drills" element={<CoachingDrillsPage />} />
         <Route path="coaching-drills/:drillId" element={<DrillDetailPage />} />
-        <Route path="fees" element={<FeesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="coaching-drills/lesson-plans" element={<LessonPlansPage />} />
+        <Route path="coaching-drills/lesson-plans/new" element={<LessonPlanEditorPage />} />
+        <Route path="coaching-drills/lesson-plans/:planId" element={<LessonPlanPage />} />
+        <Route path="coaching-drills/lesson-plans/:planId/edit" element={<LessonPlanEditorPage />} />
+        <Route path="fees" element={<LaptopOnly title="Fees"><FeesPage /></LaptopOnly>} />
+        <Route path="settings" element={<LaptopOnly title="Settings"><SettingsPage /></LaptopOnly>} />
         <Route path="profile" element={<AcademyProfilePage />} />
         <Route path="soon/:module" element={<ComingSoonPage />} />
       </Route>

@@ -1,6 +1,7 @@
 package com.athleet.academy.common;
 
 import com.athleet.core.common.error.BusinessRuleException;
+import com.athleet.core.common.security.InputSanitizer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +82,7 @@ public final class CsvReader {
         if (row.size() == 1 && row.get(0).isBlank()) {
             return; // blank line
         }
+        row.replaceAll(InputSanitizer::clean);
         records.add(row);
         if (records.size() > maxRecords) {
             throw invalid("The file has too many rows.");

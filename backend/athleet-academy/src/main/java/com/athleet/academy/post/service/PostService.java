@@ -99,13 +99,13 @@ public class PostService {
     @Transactional(readOnly = true)
     public PageResponse<PostSummaryResponse> list(UUID orgId, PostStatus status, String search, int page, int size) {
         OrgAccess a = access.require(orgId, AppModule.POSTS, AccessLevel.VIEW);
-        List<UUID> centerBatchIds = a.centerId() == null ? List.of(UUID.randomUUID()) :
-                batches.findByCenterIdAndOrganizationIdOrderByNameAsc(a.centerId(), orgId).stream()
+        List<UUID> centerBatchIds = a.allCenters() ? List.of(UUID.randomUUID()) :
+                batches.findByCenterIdInOrderByNameAsc(a.scope().ids()).stream()
                         .map(Batch::getId).toList();
         if (centerBatchIds.isEmpty()) {
             centerBatchIds = List.of(UUID.randomUUID());
         }
-        Page<Post> result = posts.search(orgId, status, Text.likePattern(search), a.centerId(), centerBatchIds,
+        Page<Post> result = posts.search(orgId, status, Text.likePattern(search), a.scope(), centerBatchIds,
                 PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), Pages.MAX_SIZE)));
 
         List<UUID> postIds = result.getContent().stream().map(Post::getId).toList();
@@ -253,7 +253,7 @@ public class PostService {
     private Post loadScopedPost(UUID orgId, UUID postId, OrgAccess a) {
         Post p = posts.findByIdAndOrganizationId(postId, orgId)
                 .orElseThrow(() -> new NotFoundException("Post not found."));
-        if (a.centerId() != null) {
+        if (!a.allCenters()) {
             if (p.getAudienceScope() == AudienceScope.CENTER) {
                 a.requireCenter(p.getAudienceTargetId());
             } else if (p.getAudienceScope() == AudienceScope.BATCH) {
@@ -282,7 +282,7 @@ public class PostService {
     private AudienceTarget resolveAudience(UUID orgId, OrgAccess a, AudienceScope scope, UUID targetId) {
         return switch (scope) {
             case ACADEMY -> {
-                if (a.centerId() != null) {
+                if (!a.allCenters()) {
                     throw new BusinessRuleException("CENTER_SCOPE_ONLY", "Center-scoped users can only post to their own center or batches.");
                 }
                 yield new AudienceTarget(null, "Entire Academy");

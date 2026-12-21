@@ -51,7 +51,7 @@ public class PerformanceService {
         if (from != null && to != null && to.isBefore(from)) {
             throw new BusinessRuleException("INVALID_RANGE", "The end date must be on or after the start date.");
         }
-        Scope scope = Scope.period(orgId, a.centerId(), from, to);
+        Scope scope = Scope.period(orgId, a.scope(), from, to);
         Completed completed = queries.completed(scope);
         List<ClassCount> counts = queries.coverageByClass(scope);
         long active = counts.stream().mapToLong(ClassCount::active).sum();
@@ -72,10 +72,10 @@ public class PerformanceService {
 
     /** Leaderboards pinned to the home page, newest assessment first, whatever period is chosen. */
     private List<HomeBoard> homeBoards(OrgAccess a) {
-        List<Assessment> pinned = assessments.onHome(a.organizationId(), a.centerId(), PageRequest.of(0, HOME_BOARDS));
+        List<Assessment> pinned = assessments.onHome(a.organizationId(), a.scope(), PageRequest.of(0, HOME_BOARDS));
         return pinned.stream()
                 .map(x -> new HomeBoard(x.getId(), x.getName(), x.getEndDate(),
-                        top(Scope.assessment(a.organizationId(), x.getId(), a.centerId(), null, null, null))))
+                        top(Scope.assessment(a.organizationId(), x.getId(), a.scope(), null, null, null))))
                 .toList();
     }
 

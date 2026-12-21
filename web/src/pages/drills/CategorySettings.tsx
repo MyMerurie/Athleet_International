@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem, Stack,
-  Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  Switch, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -17,6 +17,7 @@ import { BRAND } from '../../theme';
 import {
   MAX_LEVELS, isSameOrBelow, useCanEditCategories, useCategories, useRefreshDrills, useScopeLabels,
 } from './shared';
+import { Table } from '../../components/Table';
 
 const SCOPES: CategoryScope[] = ['STAFF', 'CENTER', 'ACADEMY'];
 

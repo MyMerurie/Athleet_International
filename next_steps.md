@@ -9,9 +9,9 @@ then add Athleet-specific features. The parity checklist is [docs/acadware-featu
 
 ---
 
-## 1. Where things stand (as of 2026-11-25)
+## 1. Where things stand (as of 2026-12-07)
 
-Done on `main` (Phase 2 sub-phases 2C and the hardening pass below are finished and tested but not committed yet):
+Done on `main` (see Section 5 for what is not committed yet):
 
 | Area | What exists |
 |---|---|
@@ -36,8 +36,9 @@ Attendance (Phase 1: backend smoke-tested through the API, screens built and che
 | Reports (API) | Live attendance (per academy or class), tracker grid (staff or students, max 31 days), one student's month |
 | File storage | Core `FileStorage` (local disk in dev, S3 later), validated and re-encoded uploads (EXIF stripped), short-lived signed download links. Whoever may create the record may upload its file (post picture: Posts manage; receipt: Expense manage; drill picture: head office with Coaching Drills manage), including head office of the primary academy inside an affiliate; a selfie needs the person's own staff membership there |
 
-Known gaps in the screens: a Center Manager cannot pick a person for "Add shift" because the staff list needs Staff access
-(an attendance-scoped staff list would fix it), and the selfie is a plain file input (the mobile apps do the real camera capture).
+Known gaps in the screens: the selfie is a plain file input (the mobile apps do the real camera capture). "Add shift" and
+the In/Out staff filter use an attendance-scoped staff list (`GET /attendance/staff/people`, Attendance: view), so a
+Center Manager can pick the staff of their own class without Staff access.
 
 Notes on what "done" means here:
 - **Batches** moves a student between classes and batches *inside one academy*. **Transfer Student** moves them to another
@@ -46,13 +47,27 @@ Notes on what "done" means here:
 - Unique ID auto-generation (prefix + student number) is a per-academy setting; with it on, the Unique ID is not editable.
 - Email/SMS: only `log` and `none` message senders exist (`athleet.messaging.provider`), so nothing is actually sent.
 
-Phase 5 has started (3 Dec 2026, not committed yet):
+Phase 5 has started (3 Dec 2026):
 
 | Area | What exists |
 |---|---|
 | Assessment | Sidebar item and landing page (two cards and the list of assessments); test bank (list, status filter, search, add / edit / delete, optional sample fitness test) and each test's parameters (area filter, numeric or dropdown, unit, comment rule, "better when", reorder); assessments (dates, tests, batches, assessors) with progress per batch; score sheet per batch (draft, complete, reopen, CSV import); Performance tab on the student profile; Reports / Leaderboards (summary per assessment, score report, leaderboards, norms with grades 1-5, CSV export) |
 | Dashboard → Performance | Assessments completed, students assessed, coverage, average grade by area, top 5 students, completion by class and the leaderboards added to the home page |
-| Coaching Drills | Drill library (category tree filter, status, search, cards), drill page with up to 6 pictures and a video link, add / edit / delete. Settings → Activity Categories (tree, scope, Active switch) and, in the Primary view, Cascade Activities (copy drills, categories or assessment tests to affiliates) |
+| Coaching Drills | Drill library (category tree filter, status, search, cards), drill page with up to 6 pictures and a video link, add / edit / delete. Settings → Activity Categories (tree, scope, Active switch) and, in the Primary view, Cascade Activities (copy drills, categories or assessment tests to affiliates). Lesson Plans tab (Phase 5E): plans built from drills with minutes and notes, reordering, copy, publish and a printable view |
+| Competitions and ratings | Settings → Competition / Rank Master (levels and ranks with points, per sport) and Student Rating Categories (categories and the 5 star labels); Competitions and Rating tabs on the student profile; Rate Student in the Students row menu |
+| Reports | Launcher (Student, Attendance and Performance cards); nine reports with search, filters, totals and CSV export, including Attendance Tracker with a column per date and User Login Status; reports without data behind them show "Coming soon" |
+| Remaining settings | Settings → Branding Preference (also colours and font, with preview and reset), Mobile Apps, Social Media Handles (fields on the student dialog and profile), Terms & Conditions (draft, publish, version history, acceptances) and Dashboard Configuration (Phase 5H) |
+| Sidebar | Collapsed to icons by default on desktop; hovering expands it over the page with the page blurred; a button beside the ATHLEET name pins it open. Phones keep the menu drawer |
+
+Phase 6 (Fees) is built but **not tested** (3 Dec 2026; testing waits for a payment provider, see Phase 6 in Section 4):
+
+| Area | What exists |
+|---|---|
+| Module | New `athleet-fees` backend module (migration `fees/V202612070002__fees_init.sql`), `FEES` permission in the Roles matrix with a backfill (`core/V202612070001__fee_permissions.sql`), Fees sidebar item and page |
+| Settings | Settings → Fee Settings: online payments switch, partial payments, tax (name, %, inclusive, GSTIN), invoice / receipt prefixes, revenue share % |
+| Billing | Fee plans (billing cycle, amount, sessions, tax), assigning a plan to a student (EMI installments, override amount, discount, session packs with "consume sessions"), invoices and sales orders, extend due date, exemption, write-off and revert, cancel |
+| Payments | Manual payments (partial allowed, idempotent), online order + verify, Razorpay webhook (`/api/v1/webhooks/razorpay`), receipts; cheque tracker (deposit, clear, bounce, cancel) |
+| Reports | Fee summary and CSV export |
 
 Not done yet: everything listed in Section 4, plus the items in Section 5.
 
@@ -236,7 +251,7 @@ packages); one new Flyway migration per sub-phase; the layouts are our own becau
   (no reasons, no injury or contact data), the web token stays in memory. No new findings beyond the two items below.
 - Not done (decide later): unique indexes in the database for e-mail and Unique ID per academy, not counting deregistered
   students (today only the services check, so two simultaneous requests could both pass; check existing data for
-  duplicates first), and neutralising spreadsheet formulas (`=`, `+`, `-`, `@`) in text fields if a CSV export is ever added.
+  duplicates first). Neutralising spreadsheet formulas (`=`, `+`, `-`, `@`) is done in the CSV exports (5C and 5G).
 - [x] **Tester document**: `docs/test-plans/phase-2-student-profile-smoke-test-cases.pdf` (24 pages: 98 detailed cases,
   7 end-to-end flows, 15 optional API checks, rules map, sign-off sheet). Phase 1's is `phase-1-attendance-smoke-test-cases.pdf`
   in the same folder.
@@ -246,6 +261,8 @@ packages); one new Flyway migration per sub-phase; the layouts are our own becau
 - **Messaging** (§11.6): inbox and New Message wizard (Academy / Class / Batch / Student-Staff → template → channel).
   Requires a real `MessageSender` implementation (email first; SMS/WhatsApp/push later). Provider keys come from env vars.
 - **Notification settings** (§10): the 13 toggles with message text.
+- [x] **Tester document**: `docs/test-plans/phase-3-communication-smoke-test-cases.pdf` (19 pages: 65 detailed cases,
+  6 end-to-end flows, 14 optional API checks, rules map, sign-off sheet).
 
 ### Phase 4 — Requests and Expenses
 - **Expense** (§7): staff claims, tiles (pending/approved/rejected and amounts), filters.
@@ -311,17 +328,106 @@ design follow the current design system.
     up to 100 items, 20 academies and 300 pictures.
   - Checked through the API as Owner, Cluster Manager, Center Manager, Coach and head-office Admin / Manager, with SQL
     cross-checks (95 checks), and in the browser as Owner and Coach.
-- [ ] **5E — Lesson plans**.
-- [ ] **5F — Competition / Rank Master, competition results and student rating categories**.
-- [ ] **5G — Reports launcher** (§5, §11.9) and reports with CSV export, formula-guarded (designs received).
-- [ ] **5H — Remaining settings**: Mobile Apps links, Social Media Handles, Terms & Conditions (versions + acceptance
-  report), Dashboard Configuration, full branding colours.
+- [x] **5E — Lesson plans** (our own layouts; no design received, Acadware's screen was never captured). Migrations
+  `V202612030007__lesson_plans.sql` and core `V202612030006__coach_lesson_plans.sql`; endpoints
+  `/orgs/{orgId}/lesson-plans` (with `options`, `{id}/copy` and `{id}/items/order`). Rules:
+  - The default **Coach role now has Coaching Drills manage** (was view). The migration raises existing Coach roles that
+    still had view. Drills, categories and drill pictures still need a head-office role.
+  - A plan is academy-wide (head office) or for one class, optionally one batch. Class roles read their own class's plans
+    and published academy-wide ones, and write only for their own class; they may copy an academy-wide plan into it.
+  - Up to 30 drills, 1-480 minutes each. Publishing needs at least one drill. An inactive drill cannot be added, but
+    stays in plans that already use it. A drill used in a plan cannot be deleted. A copy is a new draft.
+  - Deleting a batch leaves its plans with the class; a class with plans cannot be deleted.
+  - Left out: the Session Tracker (session-based billing, Phase 6).
+  - Checked through the API as Owner, Cluster Manager, Center Manager, Coach and head-office Admin / Manager, with SQL
+    cross-checks (92 checks), and in the browser as Coach (build, reorder, publish, copy, edit, delete) and Owner (class
+    choice, list filter). The print view was checked by applying its print styles on screen, and drag-to-reorder with
+    scripted drag events; neither a real printout nor a real mouse drag has been tried.
+- [x] **5F — Competition / Rank Master, competition results and student rating categories** (our own layouts; no design
+  received). Migration `V202612040001__competitions_and_ratings.sql`; endpoints `/orgs/{orgId}/competition-master`
+  (levels and ranks per sport), `/orgs/{orgId}/rating-categories` (with the 5 star labels) and
+  `/orgs/{orgId}/students/{studentId}/competitions` and `/ratings`. Web: Settings → Competition / Rank Master and Student
+  Rating Categories, Competitions and Rating tabs on the student profile, Rate Student in the Students row menu. Rules:
+  - Levels, ranks, categories and star labels belong to one academy: any staff reads them; head office with Settings
+    manage changes them. A level, rank or category that is in use cannot be deleted (a category can be made inactive).
+  - Results and ratings need Student view to read and Student manage to change, in class scope. **Coaches only read**
+    them by default. A deregistered student's records are read-only.
+  - A result's level and rank must be of the same sport; no future dates. A rank's points are read from the master, so
+    changing them also changes past totals.
+  - Ratings are 1-5 stars with an optional comment. The newest per category is current and older ones stay as history
+    (a mistake is deleted, not edited). Overall is the average of the current stars in active categories.
+  - Results and ratings stay with the academy that recorded them when a student is transferred.
+  - Left out: tournaments, the ranking tracker and the competition tracker graph.
+  - Checked through the API as Owner, Cluster Manager, Center Manager, Coach and head-office Admin / Manager, with SQL
+    cross-checks (124 checks), and in the browser as Owner (setup, refused deletes, inactive category), Center Manager
+    (rate from the list and the profile, add and edit a result) and Coach (read-only).
+- [x] **5G — Reports launcher** (§5, §11.9) and reports with CSV export (launcher, Attendance Tracker and User Login
+  Status from the received designs; the other report screens our own layouts). Core migration
+  `V202612040002__user_last_login.sql`; endpoints under `/orgs/{orgId}/reports` (`options`, `attendance-tracker`,
+  `{report}`, each report with `export`). Built: Deregistered Student, User Login Stats, Kit Size, Communication History,
+  Batch Allocation, Attendance Tracker, In/Out, Student Tags and Activity Status (lesson plans), plus a link to the 5C
+  assessment reports. Rules:
+  - Every report needs Reports view **and** view on its own module; class roles see their own class only. Coaches have
+    no Reports by default.
+  - CSV: UTF-8 with BOM, spreadsheet formulas guarded, times in India time, mobiles written as "(+91) …". Up to 10,000
+    rows (Attendance Tracker 2,000 students).
+  - Attendance Tracker: up to 31 days. Averages and percentage count approved sessions only; marks not approved yet are
+    shown faded.
+  - Sign-ins are recorded from this migration on (earlier ones are unknown). The last sign-in belongs to the user, not
+    to one academy. Students have no sign-in accounts yet, so all show "No"; staff have no gender field. The Staff half
+    of that report needs Staff view, which Center Managers do not have by default.
+  - Coming soon, because nothing records the data: Student Referral, Renewal, Survey, Session Tracker, Student Session,
+    Session Insight, Compliance Tracking and Athlete Daily Activities. Left out: Fees and the Payment Status column
+    (Phase 6), and the red + and checkboxes on the sign-in design (purpose not known).
+  - Checked through the API as Owner, Admin, Manager, Cluster Manager, Center Manager and Coach, with every report
+    compared to independent SQL (96 checks), and in the browser as Owner, Center Manager and Coach. CSV content was
+    checked through the API; a file has not been opened in Excel itself.
+- [x] **5H — Remaining settings** (§10; our own layouts, no design received): Mobile Apps links, Social Media Handles,
+  Terms & Conditions, Dashboard Configuration and full branding colours with a font. Migrations core
+  `V202612040003__academy_settings_extra.sql` and academy `V202612040004__student_social_handles.sql`; endpoints under
+  `/orgs/{orgId}` (`settings`, `settings/social-media`, `settings/dashboard`, `settings/theme`, `app-links`) and
+  `/orgs/{orgId}/terms` (`draft`, `draft/publish`, `versions/{id}` with `acceptances`, `current` with `accept`). The
+  switches and colours reach the web admin through `my-access`. Rules:
+  - Changes need Settings manage **and** a head-office role (only Owner and Admin have Settings by default). Every staff
+    member gets the colours, widgets and the social media switch; `app-links` and `terms/current` answer any active
+    member of the academy, students included, for the future apps.
+  - Social handles (Instagram, Facebook, LinkedIn) are a handle or an https link. While the switch is off, values sent
+    are ignored and none are returned; what was saved stays and comes back when it is on again. CSV import does not
+    carry them.
+  - Terms are plain text or Markdown (raw HTML refused), shown as typed. One draft; publishing numbers it and a
+    published version cannot be changed or removed. Only the version in force can be accepted. The acceptance report
+    stays empty until the parent app exists.
+  - Dashboard Configuration hides tabs on the web dashboard (a role still needs its permission). The Student dashboard
+    list is only stored.
+  - Colours are 6-digit hex values over fixed fonts, applied inside an academy (sign-in and academy selection keep the
+    Athleet look). Registration-page colours are only stored. Data colours (charts, KPI cards) keep their own.
+  - Checked through the API as Owner, Admin, Cluster Manager, Manager, Center Manager and Coach, plus a student-role
+    member for the member endpoints (148 checks), and in the browser as Owner and Center Manager, at desktop and phone
+    width.
 
 ### Phase 6 — Fees (last)
-Do **not** add fee code, tables or endpoints before this phase. First enable "Enable Online Payments of Fees" on one
-academy in Acadware and capture the Fee Plans, Payment Tracker and Cheque Tracker screens (inventory, "Deferred: Fees").
-Then build fee plans, payments (online + manual), partial payments, receipts, tax settings, cheque tracker, write-off,
-extensions, exemptions, sales orders, EMI, revenue share, session-based billing and all fee reports.
+Scope: fee plans, payments (online + manual), partial payments, receipts, tax settings, cheque tracker, write-off,
+extensions, exemptions, sales orders, EMI, revenue share, session-based billing and all fee reports (inventory,
+"Deferred: Fees").
+
+- [x] **Built** (commit `c2ceafa`, merged 4 Dec 2026; see Section 1). Our own layouts. The fee migrations were renumbered
+  to `V202612070001` / `V202612070002` after they clashed with the lesson-plan migrations (commit `7907611`); a dev
+  database that ran the old numbers needs a reset or `flyway repair`.
+- [ ] **Payment provider integration**: no provider chosen yet. Only the `placeholder` gateway is usable; the Razorpay
+  gateway is written but untested.
+- [ ] **Testing**: deliberately deferred until the provider is integrated (API check, browser check, tester document
+  as for Phases 1 and 2).
+- [ ] **Fix before going live** (found in a code review, 7 Dec 2026):
+  - The webhook is public and the default provider is `placeholder` (also in `application.yml`), which accepts the
+    signature `placeholder-valid`, so anyone could mark an invoice paid. Reject webhooks unless the provider is real,
+    and refuse to start in production without the provider keys.
+  - The placeholder accepts any non-empty signature on "verify online payment".
+  - The webhook does not compare the captured amount with the payment record before completing it.
+  - The fee summary report loads every invoice in the range into memory and sums in Java; move the totals to SQL.
+    Fee plans and assignments lists are not paged.
+  - Coach roles: the backfill gives existing Coach roles Fees: View, but `DefaultRoles` gives new academies' Coach no
+    Fees access. Decided: Coach gets Fees: View for their own class (see [decisions.md](decisions.md), D3).
+  - Capture Acadware's Fee Plans, Payment Tracker and Cheque Tracker screens (structure only) and compare.
 
 ### After parity
 - Athleet-specific extensions (see the Functionality Document linked in the README).
@@ -335,13 +441,14 @@ extensions, exemptions, sales orders, EMI, revenue share, session-based billing 
   and Add Student steps use our own layouts), Dashboard →
   Performance tab and the assessment report / leaderboard screens (built in 5C with our own layouts; compare when
   captured), Coaching Drills, Activity Categories and Cascade Activities (built in 5D with our own layouts, including
-  what the category scope restricts), lesson plans, tournaments, competition tracker, expense approval dialog, request filters. Capture these
+  what the category scope restricts), lesson plans (built in 5E with our own layouts), competition / rank master and student ratings (built in 5F with our
+  own layouts), the report screens without a design (built in 5G with our own layouts), tournaments, competition tracker,
+  expense approval dialog, request filters. Capture these
   (structure only) before building the matching screens.
 - **No automated tests or CI yet.** Add them when the team decides to; until then, smoke-test the API and the UI by hand.
   The Phase 2 API end-to-end runner (106 steps) is a Python script kept outside the repo; turning it into repo tests
   (or a CI job against a throw-away database) is the quickest way to protect Phases 1 and 2 from regressions.
-- **Pre-commit state**: Phase 2C, the attendance-draft fix and the hardening pass are uncommitted on `main`; commit them
-  (suggested: one commit per sub-phase or one for Phase 2C plus fixes) before starting Phase 3.
+- **Fees untested**: Phase 6 is on `main` but waits for a payment provider; see the open items under Phase 6.
 - **Email/SMS are not wired**: messages are only logged (dev) or dropped. Needed before invites and resets work outside dev.
 - **Rate limiting is in-process**; move it to a shared store before running more than one backend instance.
 - **Deployment**: no production environment, hosting or backup plan defined yet.

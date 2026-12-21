@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, isStale } from '../../api/client';
 import type { Page, Shift, ShiftDetail } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
-import { EmptyState, SquarePagination, StatusPill, TableCard } from '../../components/common';
+import { EmptyState, SquarePagination, StatusPill, TableCard, emptyOption } from '../../components/common';
 import { BRAND } from '../../theme';
 import { Loading } from '../../App';
 import { CenterSelect, addDays, fromLocalInput, today, toLocalInput, useStaffOptions } from './shared';
+import { Table } from '../../components/Table';
 
 /** Add a shift for someone who forgot to punch, or correct an existing one. Needs a reason. */
 function ShiftEditDialog({ open, shift, onClose }: { open: boolean; shift?: Shift; onClose: () => void }) {
@@ -48,7 +49,8 @@ function ShiftEditDialog({ open, shift, onClose }: { open: boolean; shift?: Shif
           {!shift && (
             <TextField select label="Staff" value={userId} onChange={(e) => setUserId(e.target.value)}
               error={staff.isError} helperText={staff.isError ? errorMessage(staff.error) : undefined}>
-              {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.firstName} {s.lastName ?? ''}</MenuItem>)}
+              {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.name}</MenuItem>)}
+              {emptyOption(staff.data, 'No active staff yet. Add them under Staff.', staff)}
             </TextField>
           )}
           <TextField type="datetime-local" label="In" value={inAt} onChange={(e) => setInAt(e.target.value)} InputLabelProps={{ shrink: true }} />
@@ -123,7 +125,7 @@ export function StaffInOut() {
   const size = 10;
   const [openId, setOpenId] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ open: boolean; shift?: Shift }>({ open: false });
-  const staff = useStaffOptions(orgId, can('STAFF'));
+  const staff = useStaffOptions(orgId, true);
   const list = useQuery({
     queryKey: ['att-staff', orgId, from, to, centerId, userId, page, size],
     queryFn: () => api.get<Page<Shift>>(`/orgs/${orgId}/attendance/staff`, { from, to, centerId, userId, page, size }),
@@ -142,12 +144,11 @@ export function StaffInOut() {
             <TextField type="date" label="From" value={from} onChange={(e) => reset(setFrom)(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 160 }} />
             <TextField type="date" label="To" value={to} onChange={(e) => reset(setTo)(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 160 }} />
             {!access.centerId && <CenterSelect orgId={orgId} label={centerLabel} value={centerId} onChange={reset(setCenterId)} width={180} />}
-            {can('STAFF') && (
-              <TextField select label="Staff" value={userId} onChange={(e) => reset(setUserId)(e.target.value)} sx={{ width: 200 }}>
-                <MenuItem value="">All</MenuItem>
-                {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.firstName} {s.lastName ?? ''}</MenuItem>)}
-              </TextField>
-            )}
+            <TextField select label="Staff" value={userId} onChange={(e) => reset(setUserId)(e.target.value)} sx={{ width: 200 }}>
+              <MenuItem value="">All</MenuItem>
+              {(staff.data ?? []).map((s) => <MenuItem key={s.userId} value={s.userId}>{s.name}</MenuItem>)}
+              {emptyOption(staff.data, 'No active staff yet', staff)}
+            </TextField>
           </Stack>
         }
         onAdd={approver ? () => setEdit({ open: true }) : undefined}
@@ -176,6 +177,7 @@ export function StaffInOut() {
                   <TableCell>{(s.inOutsideGeofence || s.outOutsideGeofence) ? <StatusPill label="Outside geofence" tone="orange" /> : <Box component="span" sx={{ color: 'text.secondary' }}>On site</Box>}</TableCell>
                   <TableCell sx={{ maxWidth: 240, color: 'text.secondary' }}>{s.tasks ?? '-'}</TableCell>
                   {device && <><TableCell>{s.phoneType ?? '-'}</TableCell><TableCell>{s.deviceId ?? '-'}</TableCell></>}
+                  <TableCell sx={{ display: { md: 'none' } }}><Button variant="outlined" size="small">View details</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>

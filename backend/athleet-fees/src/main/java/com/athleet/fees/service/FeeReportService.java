@@ -57,7 +57,7 @@ public class FeeReportService {
     public FeeSummaryReport summary(UUID orgId, LocalDate fromDate, LocalDate toDate) {
         OrgAccess a = access.require(orgId, AppModule.FEES, AccessLevel.VIEW);
         FeeSettings settings = settingsService.loadOrCreate(orgId);
-        List<FeeInvoice> list = invoices.findAllForReport(orgId, a.centerId(), fromDate, toDate);
+        List<FeeInvoice> list = invoices.findAllForReport(orgId, a.scope(), fromDate, toDate);
 
         BigDecimal invoiced = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal collected = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -83,7 +83,7 @@ public class FeeReportService {
         BigDecimal revenueShare = collected.multiply(settings.getRevenueSharePercent())
                 .divide(HUNDRED, 2, RoundingMode.HALF_UP);
 
-        List<FeeCheque> pendingCheques = cheques.search(orgId, a.centerId(), ChequeStatus.PENDING, null, PageRequest.of(0, 100)).getContent();
+        List<FeeCheque> pendingCheques = cheques.search(orgId, a.scope(), ChequeStatus.PENDING, null, PageRequest.of(0, 100)).getContent();
         BigDecimal pendingChequesAmt = pendingCheques.stream()
                 .map(FeeCheque::getAmount)
                 .reduce(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP), BigDecimal::add);
@@ -95,7 +95,7 @@ public class FeeReportService {
     @Transactional(readOnly = true)
     public String exportInvoicesCsv(UUID orgId, LocalDate fromDate, LocalDate toDate) {
         OrgAccess a = access.require(orgId, AppModule.FEES, AccessLevel.VIEW);
-        List<FeeInvoice> list = invoices.findAllForReport(orgId, a.centerId(), fromDate, toDate);
+        List<FeeInvoice> list = invoices.findAllForReport(orgId, a.scope(), fromDate, toDate);
         Set<UUID> studentIds = list.stream().map(FeeInvoice::getStudentId).collect(Collectors.toSet());
         Set<UUID> centerIds = list.stream().map(FeeInvoice::getCenterId).collect(Collectors.toSet());
         Map<UUID, Student> studentMap = new HashMap<>();

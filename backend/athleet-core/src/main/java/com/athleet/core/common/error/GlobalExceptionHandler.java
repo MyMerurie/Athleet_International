@@ -1,8 +1,10 @@
 package com.athleet.core.common.error;
 
+import com.athleet.core.common.logging.RequestLoggingFilter;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -121,7 +123,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
-        String ref = UUID.randomUUID().toString();
+        // The request id is also in the X-Request-Id response header, so support can find the log line from either.
+        String requestId = MDC.get(RequestLoggingFilter.MDC_REQUEST_ID);
+        String ref = requestId != null ? requestId : UUID.randomUUID().toString();
         log.error("Unhandled error ref={}", ref, e);
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Something went wrong. Reference: " + ref);
     }

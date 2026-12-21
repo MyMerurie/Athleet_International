@@ -5,12 +5,16 @@ import com.athleet.core.common.paging.Pages;
 import com.athleet.core.iam.domain.MembershipStatus;
 import com.athleet.core.iam.domain.RoleType;
 import com.athleet.core.iam.dto.StaffDtos.StaffResponse;
+import com.athleet.core.iam.service.CenterScope;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,9 +37,16 @@ public class StaffQueryRepository {
         this.em = em;
     }
 
-    public PageResponse<StaffResponse> search(UUID orgId, String search, MembershipStatus status, UUID centerId, int page, int size) {
+    /**
+     * Staff whose own center is in scope, plus cluster staff assigned to one of those centers; head-office staff have
+     * neither. Every staff member when the scope is every center.
+     */
+    public PageResponse<StaffResponse> search(UUID orgId, String search, MembershipStatus status, CenterScope scope, int page, int size) {
         StringBuilder where = new StringBuilder(" and m.status = :status");
-        if (centerId != null) where.append(" and m.centerId = :centerId");
+        if (!scope.all()) {
+            where.append(" and (m.centerId in :centerIds or exists (select 1 from Membership cm join cm.clusterCenterIds c"
+                    + " where cm.id = m.id and c in :centerIds))");
+        }
         String like = null;
         if (search != null && !search.isBlank()) {
             like = "%" + search.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
@@ -48,22 +59,36 @@ public class StaffQueryRepository {
         for (var query : List.of(q, count)) {
             query.setParameter("orgId", orgId);
             query.setParameter("status", status);
-            if (centerId != null) query.setParameter("centerId", centerId);
+            if (!scope.all()) query.setParameter("centerIds", scope.ids());
             if (like != null) query.setParameter("like", like);
         }
-        List<StaffResponse> items = q.setFirstResult(p * s).setMaxResults(s).getResultList().stream().map(StaffQueryRepository::map).toList();
-        return new PageResponse<>(items, p, s, count.getSingleResult());
+        List<Object[]> rows = q.setFirstResult(p * s).setMaxResults(s).getResultList();
+        return new PageResponse<>(withClusterCenters(rows), p, s, count.getSingleResult());
     }
 
     public Optional<StaffResponse> findOne(UUID orgId, UUID membershipId) {
-        return em.createQuery(SELECT + " and m.id = :id", Object[].class)
+        List<Object[]> rows = em.createQuery(SELECT + " and m.id = :id", Object[].class)
                 .setParameter("orgId", orgId).setParameter("id", membershipId)
-                .getResultStream().findFirst().map(StaffQueryRepository::map);
+                .getResultList();
+        return withClusterCenters(rows).stream().findFirst();
     }
 
-    private static StaffResponse map(Object[] r) {
+    /** Maps the rows, adding each CLUSTER membership's assigned centers (one query for the page). */
+    private List<StaffResponse> withClusterCenters(List<Object[]> rows) {
+        List<UUID> clusterIds = rows.stream().filter(r -> r[9] == RoleType.CLUSTER).map(r -> (UUID) r[0]).toList();
+        Map<UUID, List<UUID>> centers = new HashMap<>();
+        if (!clusterIds.isEmpty()) {
+            em.createQuery("select m.id, c from Membership m join m.clusterCenterIds c where m.id in :ids", Object[].class)
+                    .setParameter("ids", clusterIds)
+                    .getResultList()
+                    .forEach(r -> centers.computeIfAbsent((UUID) r[0], k -> new ArrayList<>()).add((UUID) r[1]));
+        }
+        return rows.stream().map(r -> map(r, centers.getOrDefault((UUID) r[0], List.of()))).toList();
+    }
+
+    private static StaffResponse map(Object[] r, List<UUID> clusterCenterIds) {
         return new StaffResponse((UUID) r[0], (UUID) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5],
-                (String) r[6], (UUID) r[7], (String) r[8], (RoleType) r[9], (UUID) r[10], (MembershipStatus) r[11],
-                (LocalDate) r[12], (String) r[13], (String) r[14], (Boolean) r[15]);
+                (String) r[6], (UUID) r[7], (String) r[8], (RoleType) r[9], (UUID) r[10], clusterCenterIds,
+                (MembershipStatus) r[11], (LocalDate) r[12], (String) r[13], (String) r[14], (Boolean) r[15]);
     }
 }

@@ -29,7 +29,8 @@ public final class MessagingDtos {
             MessageChannel channel,
             String subject,
             String body,
-            boolean active) {
+            boolean active,
+            boolean canDelete) {
     }
 
     public record SendMessageRequest(

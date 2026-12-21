@@ -42,13 +42,13 @@ interface PostFormState {
   sendNotification: boolean;
 }
 
-function emptyForm(centerId?: string): PostFormState {
+function emptyForm(centerId?: string, academyAllowed = true): PostFormState {
   return {
     title: '',
     content: '',
     postedDate: today(),
     status: 'PUBLISHED',
-    audienceScope: centerId ? 'CENTER' : 'ACADEMY',
+    audienceScope: centerId || !academyAllowed ? 'CENTER' : 'ACADEMY',
     centerId: centerId ?? '',
     batchId: '',
     mediaFileId: '',
@@ -74,7 +74,9 @@ function PostDialog({
   onSaved: () => void;
 }) {
   const { user } = useAuth();
-  const [form, setForm] = useState<PostFormState>(() => emptyForm(centerRestrictedId));
+  // Only head office posts to the whole academy; class and cluster roles post to their own classes or batches.
+  const academyAllowed = useOrg().allCenters;
+  const [form, setForm] = useState<PostFormState>(() => emptyForm(centerRestrictedId, academyAllowed));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -106,11 +108,11 @@ function PostDialog({
         sendNotification: false,
       });
     } else {
-      setForm(emptyForm(centerRestrictedId));
+      setForm(emptyForm(centerRestrictedId, academyAllowed));
     }
     setErrors({});
     setErr('');
-  }, [editing, centerRestrictedId]);
+  }, [editing, centerRestrictedId, academyAllowed]);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -216,7 +218,7 @@ function PostDialog({
                 value={form.audienceScope}
                 onChange={(e) => setForm({ ...form, audienceScope: e.target.value as AudienceScope, batchId: '' })}
               >
-                {!centerRestrictedId && <MenuItem value="ACADEMY">Entire Academy</MenuItem>}
+                {academyAllowed && <MenuItem value="ACADEMY">Entire Academy</MenuItem>}
                 <MenuItem value="CENTER">{centerLabel}</MenuItem>
                 <MenuItem value="BATCH">Batch</MenuItem>
               </TextField>

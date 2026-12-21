@@ -9,13 +9,13 @@ export const MAX_PICTURES = 6;
 
 /** Drills are shared by the whole academy, so only head-office users may change them. */
 export function useCanEditDrills() {
-  const { can, access } = useOrg();
-  return can('COACHING_DRILLS', 'MANAGE') && !access.centerId;
+  const { can, allCenters } = useOrg();
+  return can('COACHING_DRILLS', 'MANAGE') && allCenters;
 }
 
 export function useCanEditCategories() {
-  const { can, access } = useOrg();
-  return can('SETTINGS', 'MANAGE') && !access.centerId;
+  const { can, allCenters } = useOrg();
+  return can('SETTINGS', 'MANAGE') && allCenters;
 }
 
 export function useScopeLabels(): Record<CategoryScope, string> {

@@ -34,23 +34,31 @@ public class DefaultRoles {
         Map<AppModule, AccessLevel> admin = AccessService.allManage();
         Map<AppModule, AccessLevel> manager = perms(MANAGE, DASHBOARD, STUDENT, CENTER, STAFF, REPORTS, REQUEST, EXPENSE,
                 MESSAGING, POSTS, ASSESSMENT, COACHING_DRILLS, ATTENDANCE, ATTENDANCE_APPROVAL, FEES);
+        // Sees how the academy is set up; changing it stays with Owner and Admin.
+        manager.put(SETTINGS, VIEW);
         Map<AppModule, AccessLevel> centerManager = perms(MANAGE, STUDENT, REQUEST, EXPENSE, MESSAGING, POSTS, ASSESSMENT,
                 COACHING_DRILLS, ATTENDANCE, ATTENDANCE_APPROVAL, FEES);
         centerManager.put(DASHBOARD, VIEW);
         centerManager.put(CENTER, VIEW);
         centerManager.put(REPORTS, VIEW);
-        // A Center Manager's work across every class, plus seeing the staff list. Classes, staff and roles stay with Manager and above.
+        // Sees who works in the class; inviting and editing staff stays with head office.
+        centerManager.put(STAFF, VIEW);
+        // A Center Manager's work across the classes assigned to each person (a CLUSTER role).
+        // Classes, staff changes and roles stay with Manager and above.
         Map<AppModule, AccessLevel> clusterManager = new EnumMap<>(centerManager);
-        clusterManager.put(STAFF, VIEW);
-        Map<AppModule, AccessLevel> coach = perms(VIEW, DASHBOARD, STUDENT, COACHING_DRILLS);
+        // Reports and messages are limited to their class like everything else a Coach does.
+        Map<AppModule, AccessLevel> coach = perms(VIEW, DASHBOARD, STUDENT, REPORTS);
+        coach.put(MESSAGING, MANAGE);
         coach.put(ASSESSMENT, MANAGE);
+        // Lesson plans for their own class; the drill library itself stays with head office.
+        coach.put(COACHING_DRILLS, MANAGE);
         coach.put(EXPENSE, MANAGE);
         coach.put(ATTENDANCE, MANAGE);
         roles.saveAll(List.of(
                 owner,
                 role(orgId, "Admin", RoleType.HEAD_OFFICE, false, admin),
                 role(orgId, "Manager", RoleType.HEAD_OFFICE, false, manager),
-                role(orgId, "Cluster Manager", RoleType.HEAD_OFFICE, false, clusterManager),
+                role(orgId, "Cluster Manager", RoleType.CLUSTER, false, clusterManager),
                 role(orgId, "Center Manager", RoleType.CENTER, false, centerManager),
                 role(orgId, "Coach", RoleType.CENTER, false, coach),
                 role(orgId, "Student", RoleType.STUDENT, true, Map.of())));

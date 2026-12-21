@@ -31,6 +31,9 @@ public final class StudentDtos {
 
     private static final String NAME = "^[\\p{L}][\\p{L} .'-]*$";
     private static final String TEXT = "^[\\p{L}\\p{N} .,'&()/#:-]*$";
+    /** A user name, with or without @, or a full https link. */
+    private static final String HANDLE = "^(https://[^\\s<>\"']{1,190}|@?[A-Za-z0-9._-]{1,60})?$";
+    private static final String HANDLE_MESSAGE = "enter a user name or an https link";
 
     /** Fields match Acadware's Add Student form. */
     public record StudentRequest(
@@ -56,6 +59,10 @@ public final class StudentDtos {
             DominantSide dominantSide,
             @Size(max = 1000) String medicalCondition,
             @Pattern(regexp = "^(YS|YM|YL|S|M|L|XL|XXL)?$", message = "invalid kit size") String kitSize,
+            /* The three handles are only stored while Settings > Social Media Handles is switched on. */
+            @Pattern(regexp = HANDLE, message = HANDLE_MESSAGE) String instagram,
+            @Pattern(regexp = HANDLE, message = HANDLE_MESSAGE) String facebook,
+            @Pattern(regexp = HANDLE, message = HANDLE_MESSAGE) String linkedin,
             /** Null leaves the contacts as they are; a list (possibly empty) replaces them. */
             @Valid @Size(max = 3, message = "at most 3 contacts") List<ContactRequest> contacts) {
     }
@@ -164,7 +171,8 @@ public final class StudentDtos {
                                   Integer age, String countryCode, String mobile, String uniqueId, String bloodGroup,
                                   String country, String state, String city, String address, String pinCode,
                                   String schoolName, String schoolAddress, String grade, DominantSide dominantSide,
-                                  String medicalCondition, String kitSize, List<ContactResponse> contacts,
+                                  String medicalCondition, String kitSize, String instagram, String facebook,
+                                  String linkedin, List<ContactResponse> contacts,
                                   List<String> tags, StudentStatus status) {
     }
 }

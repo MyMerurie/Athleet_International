@@ -183,7 +183,7 @@ public class StudentImportService {
     private Lookups lookups(UUID orgId, OrgAccess a) {
         Map<String, Center> classes = new HashMap<>();
         for (Center c : centers.findByOrganizationIdInOrderByNameAsc(List.of(orgId))) {
-            if (c.getStatus() == ActiveStatus.ACTIVE && (a.centerId() == null || a.centerId().equals(c.getId()))) {
+            if (c.getStatus() == ActiveStatus.ACTIVE && a.inScope(c.getId())) {
                 classes.put(c.getName().toLowerCase(Locale.ROOT), c);
             }
         }
@@ -262,7 +262,8 @@ public class StudentImportService {
 
         StudentRequest req = new StudentRequest(centerId, batchIds, v.get("First Name"), v.get("Last Name"), email, gender, dob,
                 code, mobile, uniqueId, blood, v.get("Country"), v.get("State"), v.get("City"), v.get("Address"), v.get("Pin Code"),
-                v.get("School Name"), v.get("School Address"), v.get("Grade"), side, v.get("Medical Condition"), kit, contacts);
+                v.get("School Name"), v.get("School Address"), v.get("Grade"), side, v.get("Medical Condition"), kit,
+                null, null, null, contacts);
         for (ConstraintViolation<StudentRequest> cv : validator.validate(req)) {
             String column = column(cv.getPropertyPath().toString());
             // Gender and date were reported above when they could not be read; "must not be null" would repeat that.

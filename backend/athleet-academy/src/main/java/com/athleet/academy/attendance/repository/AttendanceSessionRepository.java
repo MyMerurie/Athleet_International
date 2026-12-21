@@ -1,5 +1,6 @@
 package com.athleet.academy.attendance.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.attendance.domain.AttendanceSession;
 import com.athleet.academy.attendance.domain.SessionStatus;
 import org.springframework.data.domain.Page;
@@ -23,11 +24,11 @@ public interface AttendanceSessionRepository extends JpaRepository<AttendanceSes
 
     @Query("""
             select s from AttendanceSession s where s.organizationId = :orgId
-              and (:centerId is null or s.centerId = :centerId)
+              and (:#{#scope.all()} = true or s.centerId in :#{#scope.ids()})
               and (:batchId is null or s.batchId = :batchId)
               and s.status in :statuses
               and s.sessionDate >= :from and s.sessionDate <= :to
             """)
-    Page<AttendanceSession> search(UUID orgId, UUID centerId, UUID batchId, Collection<SessionStatus> statuses,
+    Page<AttendanceSession> search(UUID orgId, CenterScope scope, UUID batchId, Collection<SessionStatus> statuses,
                                    LocalDate from, LocalDate to, Pageable pageable);
 }

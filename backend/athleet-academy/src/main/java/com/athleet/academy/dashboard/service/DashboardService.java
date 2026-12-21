@@ -1,5 +1,6 @@
 package com.athleet.academy.dashboard.service;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.center.domain.Center;
 import com.athleet.academy.center.repository.BatchRepository;
 import com.athleet.academy.center.repository.CenterRepository;
@@ -65,10 +66,10 @@ public class DashboardService {
                 if (canView(aff.getId())) orgNames.put(aff.getId(), aff.getName());
             }
         }
-        UUID centerScope = a.centerId();
+        CenterScope centerScope = a.scope();
 
         List<Center> centerList = centers.findByOrganizationIdInOrderByNameAsc(orgNames.keySet()).stream()
-                .filter(c -> centerScope == null || c.getId().equals(centerScope)).toList();
+                .filter(c -> centerScope.contains(c.getId())).toList();
         Map<UUID, UUID> centerOrg = new HashMap<>();
         centerList.forEach(c -> centerOrg.put(c.getId(), c.getOrganizationId()));
 

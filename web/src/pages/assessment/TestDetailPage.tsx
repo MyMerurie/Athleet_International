@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Button, IconButton, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
+  Alert, Box, Button, IconButton, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -19,6 +19,7 @@ import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { ParameterDialog, TestDialog, useRefreshTestBank } from './dialogs';
 import { useCanEditTestBank } from './TestBankPage';
+import { Table } from '../../components/Table';
 
 export function TestDetailPage() {
   const { orgId } = useOrg();
@@ -56,10 +57,8 @@ export function TestDetailPage() {
   if (!test.data) return <>{back}<Alert severity="error">{errorMessage(test.error)}</Alert></>;
 
   const all = test.data.parameters;
-  const areas = [...new Set(all.map((p) => p.area))].sort((a, b) => a.localeCompare(b));
-  // A filter can outlive its last parameter (edited or deleted); fall back to everything.
-  const filter = areas.includes(area) ? area : '';
-  const shown = filter ? all.filter((p) => p.area === filter) : all;
+  const filter = area.trim().toLowerCase();
+  const shown = filter ? all.filter((p) => p.area.toLowerCase().includes(filter)) : all;
   // Order covers the whole test, so it can only be changed while every parameter is showing.
   const sortable = canEdit && !filter && all.length > 1;
 
@@ -83,11 +82,8 @@ export function TestDetailPage() {
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
       <TableCard
         toolbarLeft={(
-          <TextField select label="Area" value={filter} onChange={(e) => setArea(e.target.value)} sx={{ width: 240 }}
-            SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
-            <MenuItem value="">All Areas</MenuItem>
-            {areas.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-          </TextField>
+          <TextField label="Area" placeholder="All Areas" value={area} onChange={(e) => setArea(e.target.value)}
+            sx={{ width: 240 }} InputLabelProps={{ shrink: true }} inputProps={{ maxLength: 60 }} />
         )}
         onAdd={canEdit ? () => setDialog({ open: true }) : undefined}
         addLabel="Add Parameter"
@@ -97,7 +93,10 @@ export function TestDetailPage() {
           </Typography>
         )}
       >
-        {!shown.length ? <EmptyState text="This test has no parameters yet." icon={<FactCheckOutlinedIcon />} /> : (
+        {!shown.length ? (
+          <EmptyState icon={<FactCheckOutlinedIcon />}
+            text={all.length ? 'No parameters match this area.' : 'This test has no parameters yet.'} />
+        ) : (
           <Table>
             <TableHead><TableRow>
               <TableCell sx={{ pl: 4 }}>Name</TableCell>

@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../api/client';
 import type { Student, StudentConfig } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { Underline, clean, useForm } from '../components/common';
+import { Underline, clean, useForm, emptyOption } from '../components/common';
 import { BLOOD_GROUPS, countryCodes, useBatchOptions, useCenterOptions } from '../components/options';
 
 /** Small heading that splits a long form into sections. */
@@ -23,6 +23,7 @@ function FormSection({ title }: { title: string }) {
 }
 
 const KIT_SIZES = ['YS', 'YM', 'YL', 'S', 'M', 'L', 'XL', 'XXL'];
+const SOCIAL = [{ key: 'instagram', label: 'Instagram' }, { key: 'facebook', label: 'Facebook' }, { key: 'linkedin', label: 'LinkedIn' }] as const;
 const MAX_CONTACTS = 3;
 
 interface ContactForm { name: string; relationship: string; countryCode: string; mobile: string; email: string }
@@ -32,7 +33,7 @@ const EMPTY = {
   centerId: '', batchIds: [] as string[], firstName: '', lastName: '', email: '', gender: '', dateOfBirth: '',
   countryCode: '+91', mobile: '', uniqueId: '', bloodGroup: '', country: '', state: '', city: '', address: '',
   pinCode: '', schoolName: '', schoolAddress: '', grade: '', dominantSide: '', medicalCondition: '',
-  kitSize: '', contacts: [] as ContactForm[],
+  kitSize: '', instagram: '', facebook: '', linkedin: '', contacts: [] as ContactForm[],
 };
 
 const STEP1 = ['centerId', 'batchIds', 'firstName', 'lastName', 'email', 'gender', 'dateOfBirth', 'countryCode', 'mobile'];
@@ -43,7 +44,8 @@ function stringsOnly(o: object): Record<string, string> {
 }
 
 export function StudentDialog({ open, student, onClose }: { open: boolean; student?: Student; onClose: () => void }) {
-  const { orgId, centerLabel } = useOrg();
+  const { orgId, access, centerLabel } = useOrg();
+  const askHandles = access.settings.socialMediaHandles;
   const qc = useQueryClient();
   const f = useForm({ ...EMPTY });
   const [step, setStep] = useState(0);
@@ -120,6 +122,7 @@ export function StudentDialog({ open, student, onClose }: { open: boolean; stude
                 <Select labelId="student-center-label" label={centerLabel} value={f.values.centerId}
                   onChange={(e) => f.setValues((s) => ({ ...s, centerId: e.target.value, batchIds: [] }))}>
                   {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                  {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet. Add one first.`, centers)}
                 </Select>
               </FormControl>
             </Grid>
@@ -129,6 +132,7 @@ export function StudentDialog({ open, student, onClose }: { open: boolean; stude
                 <Select multiple labelId="student-batch-label" label="Batch" value={f.values.batchIds}
                   onChange={(e) => f.set('batchIds')(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}>
                   {(batches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+                  {emptyOption(batches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, batches)}
                 </Select>
               </FormControl>
             </Grid>
@@ -236,6 +240,17 @@ export function StudentDialog({ open, student, onClose }: { open: boolean; stude
               </TextField>
             </Grid>
             <Grid size={12}><TextField label="Medical Condition" multiline minRows={2} {...f.field('medicalCondition')} inputProps={{ maxLength: 1000 }} /></Grid>
+            {askHandles && (
+              <>
+                <FormSection title="Social media" />
+                {SOCIAL.map((x) => (
+                  <Grid key={x.key} size={{ xs: 12, sm: 4 }}>
+                    <TextField label={x.label} {...f.field(x.key)} inputProps={{ maxLength: 198 }}
+                      helperText={f.errors[x.key] ?? 'User name or https link'} />
+                  </Grid>
+                ))}
+              </>
+            )}
           </Grid>
         )}
       </DialogContent>

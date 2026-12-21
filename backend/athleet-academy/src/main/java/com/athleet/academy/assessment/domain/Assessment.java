@@ -91,6 +91,7 @@ public class Assessment extends BaseEntity {
 
     public UUID getOrganizationId() { return organizationId; }
     public UUID getCenterId() { return centerId; }
+    public UUID getCreatedByUserId() { return createdByUserId; }
     public String getName() { return name; }
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }

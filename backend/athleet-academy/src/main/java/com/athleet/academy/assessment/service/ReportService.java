@@ -1,5 +1,6 @@
 package com.athleet.academy.assessment.service;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.assessment.domain.Assessment;
 import com.athleet.academy.assessment.domain.AssessmentBatch;
 import com.athleet.academy.assessment.domain.AssessmentTest;
@@ -98,7 +99,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     public PageResponse<ReportBlock> list(UUID orgId, String search, int page, int size) {
         OrgAccess a = access.require(orgId, AppModule.ASSESSMENT, AccessLevel.VIEW);
-        Page<Assessment> found = assessments.reportable(orgId, a.centerId(), Text.likePattern(search),
+        Page<Assessment> found = assessments.reportable(orgId, a.scope(), Text.likePattern(search),
                 Pages.of(page, size, null, Map.of(), Sort.unsorted()));
         return new PageResponse<>(blocks(a, found.getContent()), found.getNumber(), found.getSize(),
                 found.getTotalElements());
@@ -109,7 +110,7 @@ public class ReportService {
     public byte[] exportList(UUID orgId, String search) {
         OrgAccess a = access.require(orgId, AppModule.ASSESSMENT, AccessLevel.VIEW);
         List<Assessment> found = assessments
-                .reportable(orgId, a.centerId(), Text.likePattern(search), PageRequest.of(0, MAX_LIST_EXPORT))
+                .reportable(orgId, a.scope(), Text.likePattern(search), PageRequest.of(0, MAX_LIST_EXPORT))
                 .getContent();
         Csv csv = new Csv().line(List.of("Assessment", "Start Date", "End Date", "Tests", "Assessed From",
                 "Assessed To", "Students", "Staff", "Players Assessed", "Batches Completed", "Batches",
@@ -243,15 +244,15 @@ public class ReportService {
     /** The assessment's batches within the caller's scope. */
     List<AssessmentBatch> rows(OrgAccess a, UUID assessmentId) {
         return assessmentBatches.findByAssessmentId(assessmentId).stream()
-                .filter(r -> a.allCenters() || r.getCenterId().equals(a.centerId())).toList();
+                .filter(r -> a.inScope(r.getCenterId())).toList();
     }
 
-    /** The class to narrow to: a class role's own, otherwise the one asked for, which must take part. */
-    static UUID checkCenter(OrgAccess a, List<AssessmentBatch> rows, UUID centerId) {
+    /** The classes to narrow to: the one asked for (which must take part and be in scope), else the caller's scope. */
+    static CenterScope checkCenter(OrgAccess a, List<AssessmentBatch> rows, UUID centerId) {
         if (centerId != null && rows.stream().noneMatch(r -> r.getCenterId().equals(centerId))) {
             throw new NotFoundException("Class not found.");
         }
-        return a.allCenters() ? centerId : a.centerId();
+        return a.scope(centerId);
     }
 
     static UUID checkBatch(List<AssessmentBatch> rows, UUID batchId) {
@@ -304,7 +305,7 @@ public class ReportService {
         Map<UUID, List<AssessmentBatch>> everyByAssessment = every.stream()
                 .collect(Collectors.groupingBy(AssessmentBatch::getAssessmentId));
         List<AssessmentBatch> mine = every.stream()
-                .filter(r -> a.allCenters() || r.getCenterId().equals(a.centerId())).toList();
+                .filter(r -> a.inScope(r.getCenterId())).toList();
         AssessmentService.Counts counts = assessmentService.counts(a.organizationId(), mine);
         Map<UUID, List<AssessmentBatch>> byAssessment = mine.stream()
                 .collect(Collectors.groupingBy(AssessmentBatch::getAssessmentId));

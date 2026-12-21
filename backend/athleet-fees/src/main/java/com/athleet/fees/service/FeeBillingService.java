@@ -76,7 +76,7 @@ public class FeeBillingService {
     @Transactional(readOnly = true)
     public List<StudentFeeAssignmentResponse> listAssignments(UUID orgId, UUID studentId, AssignmentStatus status) {
         OrgAccess a = access.require(orgId, AppModule.FEES, AccessLevel.VIEW);
-        List<StudentFeeAssignment> list = assignments.search(orgId, a.centerId(), studentId, status);
+        List<StudentFeeAssignment> list = assignments.search(orgId, a.scope(), studentId, status);
         Map<UUID, Student> studentMap = loadStudents(orgId, list.stream().map(StudentFeeAssignment::getStudentId).collect(Collectors.toSet()));
         Map<UUID, FeePlan> planMap = loadPlans(list.stream().map(StudentFeeAssignment::getFeePlanId).collect(Collectors.toSet()));
         return list.stream().map(x -> toAssignmentDto(x, studentMap.get(x.getStudentId()), planMap.get(x.getFeePlanId()))).toList();
@@ -156,7 +156,7 @@ public class FeeBillingService {
     public PageResponse<InvoiceResponse> listInvoices(UUID orgId, UUID studentId, InvoiceStatus status, OrderType orderType,
                                                       LocalDate fromDate, LocalDate toDate, String search, int page, int size) {
         OrgAccess a = access.require(orgId, AppModule.FEES, AccessLevel.VIEW);
-        Page<FeeInvoice> rows = invoices.search(orgId, a.centerId(), studentId, status, orderType, fromDate, toDate,
+        Page<FeeInvoice> rows = invoices.search(orgId, a.scope(), studentId, status, orderType, fromDate, toDate,
                 Text.likePattern(search), PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), Pages.MAX_SIZE)));
         Map<UUID, Student> studentMap = loadStudents(orgId, rows.getContent().stream().map(FeeInvoice::getStudentId).collect(Collectors.toSet()));
         Map<UUID, Center> centerMap = loadCenters(rows.getContent().stream().map(FeeInvoice::getCenterId).collect(Collectors.toSet()));

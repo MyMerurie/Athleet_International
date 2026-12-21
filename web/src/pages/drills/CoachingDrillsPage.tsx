@@ -15,6 +15,7 @@ import {
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { DrillDialog } from './DrillDialog';
+import { DrillTabs } from './planShared';
 import { drillsBelow, useCanEditCategories, useCanEditDrills, useCategories } from './shared';
 
 const PAGE_SIZE = 12;
@@ -28,8 +29,8 @@ function CategoryRow({ on, level, muted, count, onClick, children }: {
       sx={{
         width: '100%', justifyContent: 'space-between', gap: 1, pr: 1.5, pl: 1.5 + (level - 1) * 2, py: 1, borderRadius: '6px',
         fontSize: 14, textAlign: 'left', flexShrink: 0,
-        bgcolor: on ? BRAND.primary : 'transparent', color: on ? '#fff' : muted ? BRAND.muted : BRAND.text,
-        '&:hover': { bgcolor: on ? BRAND.primary : alpha(BRAND.primary, 0.06) },
+        bgcolor: on ? 'primary.main' : 'transparent', color: on ? 'primary.contrastText' : muted ? BRAND.muted : BRAND.text,
+        '&:hover': { bgcolor: (t) => (on ? t.palette.primary.main : alpha(t.palette.primary.main, 0.06)) },
       }}>
       <Box component="span" sx={{ minWidth: 0, wordBreak: 'break-word' }}>{children}</Box>
       {count !== undefined && <Box component="span" sx={{ fontSize: 12, opacity: 0.75 }}>{count}</Box>}
@@ -109,6 +110,7 @@ export function CoachingDrillsPage() {
   return (
     <>
       <PageHeader title="Coaching Drills" subtitle="Your drill library, organised by activity category" />
+      <DrillTabs value="drills" />
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4, lg: 3 }}>
           <Panel sx={{ p: 1.5 }}>

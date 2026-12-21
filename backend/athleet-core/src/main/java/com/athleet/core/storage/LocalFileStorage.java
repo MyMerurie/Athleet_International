@@ -35,6 +35,11 @@ public class LocalFileStorage implements FileStorage {
         }
     }
 
+    /** The storage folder, for the health check. */
+    public Path root() {
+        return root;
+    }
+
     @Override
     public void put(String key, byte[] bytes) {
         Path target = resolve(key);

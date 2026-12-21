@@ -65,7 +65,10 @@ added later; they depend on core (and academy if needed), never the other way ro
 approval publishes `AttendanceSessionApproved` for after-commit listeners), staff in/out shifts (location recorded and
 flagged, never used to refuse a punch), per-organization `attendance_config`, and read-only live/tracker/student-month
 reports. Permissions: `ATTENDANCE` (view; MANAGE marks and submits, only batches the user coaches unless they also hold
-`ATTENDANCE_APPROVAL`) and `ATTENDANCE_APPROVAL` (approve, reject, reopen, correct punches). "Today" is Asia/Kolkata
+`ATTENDANCE_APPROVAL`) and `ATTENDANCE_APPROVAL` (approve, reject, reopen, correct punches). Marking and submitting
+also need the caller on the ground: their own staff shift at the batch's class on the session date (a shift they added
+for themselves does not count). Tracker and student month totals count by day, including sessions awaiting approval, and
+leave out rejected sessions. "Today" is Asia/Kolkata
 (`AttendanceClock`).
 
 ### Inside each feature package
@@ -82,10 +85,14 @@ reports. Permissions: `ATTENDANCE` (view; MANAGE marks and submits, only batches
 
 1. **Tenant isolation through `AccessService`.** Every organization-scoped service method starts with
    `OrgAccess a = access.require(orgId, AppModule.X, AccessLevel.VIEW|MANAGE)`. Every query filters by `organization_id`
-   (and by `a.centerId()` when the caller holds a CENTER-type role). By-id loads use `findByIdAndOrganizationId` + `a.requireCenter(...)`.
+   (and by the caller's classes when they hold a CENTER or CLUSTER role: bind `a.scope()` / `a.scope(requestedCenterId)` as
+   `(:#{#scope.all()} = true or x.centerId in :#{#scope.ids()})`; never treat `a.fixedCenter()` as a filter).
+   By-id loads use `findByIdAndOrganizationId` + `a.requireCenter(...)`.
    Outside scope → 404 (not 403) so ids cannot be probed. Inside a caller's transaction use the non-throwing `access.can(...)`.
 2. **Access rules:** platform admin = everything; direct membership = its role's permissions; a HEAD_OFFICE membership in a primary
-   organization also applies to its affiliates; CENTER roles are limited to their center; STUDENT roles get no admin access.
+   organization also applies to its affiliates; CLUSTER roles are limited to the classes assigned to each person
+   (`membership_center`; none assigned = no class data); CENTER roles are limited to their center; STUDENT roles get no
+   admin access. Head-office-only actions (academy-wide definitions, classes, roles) check `a.allCenters()`.
    Nobody can create/assign a role with more permission than they hold (escalation check in `RoleService`).
 3. **Module dependencies:** core never depends on academy; cross-module needs go through core interfaces (`CenterDirectory`).
 4. **Migrations** live in `athleet-core/.../db/migration/core` and `athleet-academy/.../db/migration/academy` (one `public` schema).
@@ -133,6 +140,7 @@ Code must pass static security analysis (SonarQube, Semgrep, SpotBugs/FindSecBug
 - Global `@RestControllerAdvice` returns a generic error body; no stack traces or SQL messages to clients (`server.error.include-stacktrace=never`).
 
 **Input & files**
+- Text input is sanitised in one place, `core/common/security/InputSanitizer` (a `@RestControllerAdvice`): it strips HTML tags, script/style blocks, a leading `javascript:` and control characters from every JSON String, String parameter and CSV cell. Don't sanitise again in controllers or services. Passwords (property name contains "password") are kept as sent; mark any other value that must stay byte-for-byte with `@InputSanitizer.RawInput`. New CSV/file text readers must call `InputSanitizer.clean`.
 - Validate every request DTO with `@Valid` + Bean Validation (`@NotNull`, `@Size`, `@Pattern`, `@Min/@Max`). Bound sizes of strings, lists and page size (max 100).
 - File uploads: allow-list content type **and** extension, enforce size limits, check magic bytes, store outside web root, serve via pre-signed URLs.
 - Excel uploads (Apache POI): protect against zip bombs/XXE — use POI defaults with `ZipSecureFile` limits; never enable external entities in any XML parser.

@@ -109,7 +109,7 @@ export function AcademyProfilePage() {
                 </Typography>
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
                   {org.sport && (
-                    <Box component="span" sx={{ px: 4, py: 1, borderRadius: 999, bgcolor: BRAND.primary, color: '#fff', fontSize: 14 }}>
+                    <Box component="span" sx={{ px: 4, py: 1, borderRadius: 999, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 14 }}>
                       {org.sport}
                     </Box>
                   )}

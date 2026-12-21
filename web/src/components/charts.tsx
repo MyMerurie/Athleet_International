@@ -66,9 +66,10 @@ export function DonutChart({ segments, centerLabel = 'Total' }: { segments: Donu
   let offset = 0;
   const pct = (v: number) => (total ? Math.round((v * 100) / total) : 0);
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={4} alignItems="center">
-      <Box sx={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
-        <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label={`${centerLabel}: ${total}`}>
+    // The legend drops under the ring when the card is too narrow for both.
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4, width: '100%' }}>
+      <Box sx={{ position: 'relative', width: 260, maxWidth: '100%', aspectRatio: '1', flexShrink: 0 }}>
+        <svg viewBox="0 0 180 180" width="100%" height="100%" role="img" aria-label={`${centerLabel}: ${total}`}>
           <circle cx="90" cy="90" r={R} fill="none" stroke="#EEF2F7" strokeWidth="26" />
           {total > 0 && segments.filter((s) => s.value > 0).map((s) => {
             const len = (s.value / total) * C;
@@ -84,23 +85,23 @@ export function DonutChart({ segments, centerLabel = 'Total' }: { segments: Donu
         </svg>
         <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
           <Box>
-            <Typography sx={{ fontSize: 24, fontWeight: 700, color: BRAND.primary, lineHeight: 1.1 }}>{total.toLocaleString()}</Typography>
-            <Typography variant="body2" color="text.secondary">{centerLabel}</Typography>
+            <Typography sx={{ fontSize: 36, fontWeight: 700, color: BRAND.primary, lineHeight: 1.1 }}>{total.toLocaleString()}</Typography>
+            <Typography color="text.secondary">{centerLabel}</Typography>
           </Box>
         </Box>
       </Box>
-      <Box sx={{ flexGrow: 1, width: '100%' }}>
+      <Box sx={{ flex: '1 1 200px', maxWidth: 320 }}>
         {segments.map((s, i) => (
           <Stack key={s.label} direction="row" alignItems="center" spacing={1.5}
             sx={{ py: 2, borderBottom: i < segments.length - 1 ? `1px solid ${BRAND.border}` : 0 }}>
-            <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: s.color }} />
-            <Typography sx={{ flexGrow: 1, fontSize: 16 }}>{s.label}</Typography>
-            <Typography sx={{ fontSize: 16 }}>
+            <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: s.color }} />
+            <Typography sx={{ flexGrow: 1, fontSize: 18 }}>{s.label}</Typography>
+            <Typography sx={{ fontSize: 18 }}>
               <Box component="span" sx={{ color: s.color, fontWeight: 500 }}>{pct(s.value)}%</Box> ({s.value.toLocaleString()})
             </Typography>
           </Stack>
         ))}
       </Box>
-    </Stack>
+    </Box>
   );
 }

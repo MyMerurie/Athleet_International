@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Alert, Box, Grid2 as Grid, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
+  Alert, Box, Grid2 as Grid, LinearProgress, Stack, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
 import GroupsIcon from '@mui/icons-material/Groups';
 import BarChartIcon from '@mui/icons-material/BarChart';
@@ -11,12 +11,15 @@ import type { GeneralDashboard } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import { isPrimaryView } from '../components/Shell';
 import { Loading } from '../App';
-import { CountPill, EmptyState, PageHeader, SectionCard, Segmented } from '../components/common';
+import { CountPill, EmptyState, PageHeader, Panel, SectionCard } from '../components/common';
 import { BarChart, DonutChart } from '../components/charts';
 import { AttendanceDashboard } from './attendance/AttendanceDashboard';
 import { PerformanceDashboard } from './assessment/PerformanceDashboard';
 import { plural } from './ClassesPage';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
+import { PageTabs } from '../components/PageTabs';
+import { useIsPhone } from '../components/useIsPhone';
 
 type DashTab = 'HEADCOUNT' | 'UTILIZATION' | 'ATTENDANCE' | 'PERFORMANCE';
 
@@ -200,24 +203,44 @@ const SUBTITLE: Record<DashTab, string> = {
 };
 
 export function DashboardPage() {
-  const { orgId, access, can, centerLabel } = useOrg();
+  const { orgId, access, allCenters, can, centerLabel } = useOrg();
   const primary = isPrimaryView(access);
-  const [tab, setTab] = useState<DashTab>('HEADCOUNT');
+  const [chosen, setTab] = useState<DashTab>('HEADCOUNT');
+  // Settings > Dashboard Configuration decides which widgets the academy shows; the role decides who may see them.
+  const shown = access.settings.academyWidgets;
+  const phone = useIsPhone();
+  const allowed = ([
+    { value: 'HEADCOUNT', label: 'Headcount' },
+    { value: 'UTILIZATION', label: 'Utilization' },
+    ...(can('ATTENDANCE') ? [{ value: 'ATTENDANCE' as const, label: 'Attendance' }] : []),
+    ...(can('ASSESSMENT') ? [{ value: 'PERFORMANCE' as const, label: 'Performance' }] : []),
+  ] satisfies { value: DashTab; label: string }[]).filter((t) => shown.includes(t.value));
+  // The dashboard's attendance view is for laptops.
+  const tabs = phone ? allowed.filter((t) => t.value !== 'ATTENDANCE') : allowed;
+  const tab: DashTab | undefined = tabs.some((t) => t.value === chosen) ? chosen : tabs[0]?.value;
   const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard', orgId, primary],
     queryFn: () => api.get<GeneralDashboard>(`/orgs/${orgId}/dashboard/general`, { includeAffiliates: primary }),
     enabled: tab === 'HEADCOUNT' || tab === 'UTILIZATION',
   });
-  const tabs: { value: DashTab; label: string }[] = [
-    { value: 'HEADCOUNT', label: 'Headcount' },
-    { value: 'UTILIZATION', label: 'Utilization' },
-    ...(can('ATTENDANCE') ? [{ value: 'ATTENDANCE' as const, label: 'Attendance' }] : []),
-    ...(can('ASSESSMENT') ? [{ value: 'PERFORMANCE' as const, label: 'Performance' }] : []),
-  ];
+
+  if (!tab) {
+    return (
+      <>
+        <PageHeader title="Dashboard" />
+        <Panel>
+          <EmptyState text={allowed.length ? 'Open the dashboard on a laptop to see attendance.'
+            : can('SETTINGS', 'MANAGE') && allCenters
+            ? 'All dashboard widgets are switched off. Turn them on in Settings > Dashboard Configuration.'
+            : 'There is nothing to show on the dashboard.'} />
+        </Panel>
+      </>
+    );
+  }
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={SUBTITLE[tab]} actions={<Segmented value={tab} options={tabs} onChange={setTab} />} />
+      <PageHeader title="Dashboard" subtitle={SUBTITLE[tab]} actions={<PageTabs value={tab} options={tabs} onChange={setTab} />} />
       {tab === 'ATTENDANCE' ? <AttendanceDashboard />
         : tab === 'PERFORMANCE' ? <PerformanceDashboard />
         : isLoading ? <Loading />

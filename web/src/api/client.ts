@@ -2,7 +2,10 @@
  * Fetch wrapper for the Athleet API.
  * - The access token lives only in memory (never localStorage), so XSS cannot read a persisted token.
  * - The refresh token is an HttpOnly SameSite=Strict cookie scoped to /api/v1/auth; on a 401 we refresh once and retry.
+ * - Every text value the user typed (JSON bodies and query strings) is cleaned by `sanitize` before it is sent.
  */
+import { sanitize } from './sanitize';
+
 const BASE = '/api/v1';
 
 let accessToken: string | null = null;
@@ -56,7 +59,7 @@ function buildUrl(path: string, query?: Query) {
   const url = new URL(BASE + path, window.location.origin);
   if (query) {
     for (const [k, v] of Object.entries(query)) {
-      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, sanitize(String(v), k));
     }
   }
   return url.pathname + url.search;
@@ -70,7 +73,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   const res = await fetch(buildUrl(path, query), {
     method,
     headers,
-    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(sanitize(body)),
     credentials: 'same-origin',
   });
   if (res.status === 401 && retry && !path.startsWith('/auth/')) {

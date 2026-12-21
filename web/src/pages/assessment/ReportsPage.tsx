@@ -64,8 +64,8 @@ function Meta({ icon, text }: { icon: ReactNode; text: string }) {
 function Block({ block: b, onHome, busy, onNorms }: {
   block: ReportBlock; onHome: (show: boolean) => void; busy: boolean; onNorms: () => void;
 }) {
-  const { orgId, access, can, fmtDate } = useOrg();
-  const editsNorms = can('ASSESSMENT', 'MANAGE') && !access.centerId;
+  const { orgId, allCenters, can, fmtDate } = useOrg();
+  const editsNorms = can('ASSESSMENT', 'MANAGE') && allCenters;
   const to = `/org/${orgId}/reports/assessments/${b.id}`;
   const dates = !b.assessedFrom ? '-'
     : b.assessedFrom === b.assessedTo ? fmtDate(b.assessedFrom) : `${fmtDate(b.assessedFrom)} to ${fmtDate(b.assessedTo)}`;
@@ -81,7 +81,7 @@ function Block({ block: b, onHome, busy, onNorms }: {
           <Meta icon={<AutorenewIcon />} text="Frequency : One Time" />
         </Stack>
       </Box>
-      <Box sx={{ bgcolor: '#F5F8FC', px: 3, py: 2.5, display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
+      <Box sx={{ bgcolor: '#F4F8FC', px: 3, py: 2.5, display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
         <Figure color={BRAND.pink} icon={<CalendarMonthOutlinedIcon />} label="Assessment Date" value={dates} />
         <Figure color={BRAND.green} icon={<GroupsOutlinedIcon />} label="Attendees"
           value={`${b.students.toLocaleString()} Students / ${b.staff} Staff`} />
@@ -125,7 +125,11 @@ function Block({ block: b, onHome, busy, onNorms }: {
 }
 
 export function ReportsPage() {
-  const { orgId, centerLabel } = useOrg();
+  const { orgId, access, allCenters, centerLabel } = useOrg();
+  const label = centerLabel.toLowerCase();
+  // Class and cluster roles only get their own classes' reports, so the heading must not promise more.
+  const reach = allCenters ? `all ${plural(label)} and batches`
+    : access.centerId ? `your ${label} and its batches` : `your ${plural(label)} and their batches`;
   const client = useQueryClient();
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
@@ -161,7 +165,7 @@ export function ReportsPage() {
         </IconButton>
         <Box sx={{ flexGrow: 1 }}>
           <PageHeader title="Reports/Leaderboards"
-            subtitle={`View assessment reports & leaderboards for all ${plural(centerLabel).toLowerCase()} and batches`}
+            subtitle={`View assessment reports & leaderboards for ${reach}`}
             actions={(
               <HeaderButton icon={<FileUploadOutlinedIcon />} disabled={exportList.isPending || !list.data?.total}
                 onClick={() => exportList.mutate()}>

@@ -1,56 +1,67 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  AppBar, Box, Button, ButtonBase, Container, Dialog, DialogContent, DialogTitle, Grid2 as Grid, Stack, Toolbar,
-  Typography,
+  Alert, AppBar, Avatar, Box, Button, ButtonBase, Container, Dialog, DialogContent, DialogTitle, Stack, Toolbar, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import AddIcon from '@mui/icons-material/Add';
 import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
-import type { AccessibleOrganization } from '../api/types';
+import type { AccessibleOrganization, Organization } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Loading } from '../App';
 import { Logo } from '../components/Logo';
-import { EmptyState, PageHeader, Panel, SearchBox, TypeChip } from '../components/common';
+import { EmptyState, HeaderButton, PageHeader, Panel, SearchBox, TypeChip } from '../components/common';
+import { OrganizationDialog } from './OrganizationDialog';
+import { isGroup, useOrganizations } from '../org/OrgContext';
 import { BRAND } from '../theme';
+
+/** A list this long gets a search box. */
+const SEARCH_FROM = 7;
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 }
 
-function OrgCard({ org, onClick, badge }: { org: AccessibleOrganization; onClick: () => void; badge?: string }) {
-  const affiliates = org.affiliates?.length ?? 0;
+function OrgRow({ org, onClick, tags, action }: {
+  org: AccessibleOrganization; onClick: () => void; tags?: React.ReactNode; action?: React.ReactNode;
+}) {
   return (
-    <ButtonBase onClick={onClick} sx={{ width: '100%', height: '100%', borderRadius: 2, textAlign: 'left', display: 'block' }}>
-      <Panel sx={{ height: '100%', p: 2.5, transition: 'box-shadow .15s', '&:hover': { boxShadow: '0 8px 24px rgba(16,24,40,0.12)' } }}>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Box sx={{
-            width: 56, height: 56, borderRadius: 2, flexShrink: 0, display: 'grid', placeItems: 'center',
-            bgcolor: alpha(BRAND.primary, 0.08), color: BRAND.primary, fontWeight: 700, fontSize: 18,
-          }}>
-            {initials(org.name)}
-          </Box>
-          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-            <Typography fontWeight={700} noWrap title={org.name}>{org.name}</Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', '& + &': { borderTop: `1px solid ${BRAND.border}` } }}>
+      <ButtonBase onClick={onClick} sx={{
+        flexGrow: 1, minWidth: 0, px: 2, py: 1.5, gap: 1.5, textAlign: 'left', justifyContent: 'flex-start',
+        '&:hover, &.Mui-focusVisible': { bgcolor: (t) => alpha(t.palette.primary.main, 0.05) },
+      }}>
+        <Box sx={{
+          width: 44, height: 44, borderRadius: 2, flexShrink: 0, display: 'grid', placeItems: 'center', fontWeight: 700,
+          bgcolor: (t) => alpha(t.palette.primary.main, 0.1), color: 'primary.main',
+        }}>
+          {initials(org.name)}
+        </Box>
+        <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={{ xs: 0.5, sm: 1 }}
+          sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Box sx={{ flexGrow: 1, minWidth: 0, maxWidth: '100%' }}>
+            <Typography fontWeight={500} color="primary.main" noWrap title={org.name}>{org.name}</Typography>
             <Typography variant="body2" color="text.secondary" noWrap>
               {[org.city, org.country].filter(Boolean).join(', ') || 'Location not set'}
             </Typography>
           </Box>
-          <ChevronRightIcon sx={{ color: BRAND.muted }} />
+          {tags && <Stack direction="row" spacing={1}>{tags}</Stack>}
         </Stack>
-        {(badge || affiliates > 0) && (
-          <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-            {badge && <TypeChip label={badge} tone="blue" />}
-            {affiliates > 0 && <TypeChip label={`${affiliates} affiliate${affiliates === 1 ? '' : 's'}`} tone="green" />}
-          </Stack>
-        )}
-      </Panel>
-    </ButtonBase>
+        <ChevronRightIcon sx={{ color: BRAND.muted }} />
+      </ButtonBase>
+      {action && <Box sx={{ pr: 2, flexShrink: 0 }}>{action}</Box>}
+    </Box>
+  );
+}
+
+/** The pale heading over each part of a group's list. */
+function ListHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <Typography component="h2" sx={{ px: 2, py: 1, fontSize: 14, fontWeight: 500, bgcolor: BRAND.tableHead }}>{children}</Typography>
   );
 }
 
@@ -71,86 +82,114 @@ function ModeOption({ icon, title, text, onClick }: { icon: React.ReactNode; tit
   );
 }
 
-/** Pick an academy; a primary organization with affiliates opens its affiliate list first. */
+/**
+ * Pick an academy; a primary organization with affiliates opens its affiliate list. Only asked when there is something
+ * to pick: someone with a single academy goes straight to it, and someone with a single group starts on its list.
+ */
 export function OrgSelectorPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery({
-    queryKey: ['organizations'],
-    queryFn: () => api.get<AccessibleOrganization[]>('/organizations'),
-  });
+  const { data, isLoading } = useOrganizations();
   const [selected, setSelected] = useState<AccessibleOrganization | null>(null);
   const [search, setSearch] = useState('');
   const [modeFor, setModeFor] = useState<AccessibleOrganization | null>(null);
+  // A platform admin adds organizations and academies from here; `parent` null means a new primary organization.
+  const [creating, setCreating] = useState<{ parent: AccessibleOrganization | null } | null>(null);
+  const [created, setCreated] = useState<Organization | null>(null);
+  const isAdmin = !!user?.platformAdmin;
 
-  const match = (o: AccessibleOrganization) => {
-    const q = search.trim().toLowerCase();
-    return !q || o.name.toLowerCase().includes(q) || !!o.city?.toLowerCase().includes(q);
-  };
-  const orgs = useMemo(() => (data ?? []).filter(match), [data, search]); // eslint-disable-line react-hooks/exhaustive-deps
-  const affiliates = useMemo(() => (selected?.affiliates ?? []).filter(match), [selected, search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const only = data?.length === 1 ? data[0]! : null;
+  // A platform admin always sees the list, because that is where organizations and academies are added.
+  const skipTo = only && !isGroup(only) && !isAdmin ? only.id : null;
+  // Re-read from the fetched list so a newly added academy shows up while its group is open.
+  const group = (selected && data?.find((o) => o.id === selected.id)) || selected || (only && isGroup(only) ? only : null);
+  const all = (group ? group.affiliates : data) ?? [];
+  const q = search.trim().toLowerCase();
+  const shown = all.filter((o) => !q || o.name.toLowerCase().includes(q) || !!o.city?.toLowerCase().includes(q));
 
-  const open = (org: AccessibleOrganization, view: 'primary' | 'academy' = 'academy') => {
+  const open = (orgId: string, view: 'primary' | 'academy' = 'academy', replace = false) => {
     sessionStorage.setItem('athleet.view', view);
-    navigate(`/org/${org.id}/dashboard`);
+    navigate(`/org/${orgId}/dashboard`, { replace });
   };
-  const pick = (o: AccessibleOrganization) => {
-    if (o.primary && (o.affiliates?.length ?? 0) > 0) { setSelected(o); setSearch(''); } else open(o);
-  };
+  const show = (next: AccessibleOrganization | null) => { setSelected(next); setSearch(''); };
 
+  useEffect(() => {
+    if (skipTo) open(skipTo, 'academy', true);
+  }, [skipTo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (isLoading || skipTo) return <Loading />;
+
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar position="static" elevation={0} color="inherit" sx={{ bgcolor: '#fff' }}>
-        <Toolbar sx={{ minHeight: '72px !important' }}>
-          <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}><Logo size={40} withWordmark={false} /></Box>
+        <Toolbar sx={{ minHeight: '72px !important', px: { xs: 2, md: 3 }, gap: 1.5 }}>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ flexGrow: 1 }}>
+            <Logo size={28} withWordmark={false} />
+            <Typography aria-hidden sx={{ fontWeight: 800, letterSpacing: 1.5, color: BRAND.navy }}>ATHLEET</Typography>
+          </Stack>
+          <Avatar title={name} sx={{ width: 36, height: 36, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 15, fontWeight: 700 }}>
+            {(user?.firstName?.[0] ?? '?').toUpperCase()}
+          </Avatar>
           <Button startIcon={<LogoutIcon />} onClick={() => logout().then(() => navigate('/login'))} sx={{ color: BRAND.navy }}>
             Logout
           </Button>
         </Toolbar>
       </AppBar>
-      <Container maxWidth="lg" sx={{ py: 5 }}>
-        {isLoading ? <Loading /> : !selected ? (
-          <>
-            <PageHeader title="Select Academy" subtitle="Choose the academy you want to manage"
-              actions={(data?.length ?? 0) > 6 ? <SearchBox value={search} onChange={setSearch} /> : undefined} />
-            {!data?.length ? (
-              <Panel><EmptyState text="You do not have access to any academy yet." /></Panel>
-            ) : !orgs.length ? (
-              <Panel><EmptyState text="No academy matches your search." /></Panel>
-            ) : (
-              <Grid container spacing={3}>
-                {orgs.map((o) => (
-                  <Grid key={o.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                    <OrgCard org={o} badge={o.primary && (o.affiliates?.length ?? 0) > 0 ? 'Primary' : undefined} onClick={() => pick(o)} />
-                  </Grid>
-                ))}
-              </Grid>
-            )}
-          </>
-        ) : (
-          <>
-            <Button startIcon={<ArrowBackIcon />} onClick={() => { setSelected(null); setSearch(''); }} sx={{ mb: 2 }}>All academies</Button>
-            <PageHeader title={selected.name} subtitle="Open the primary organization or one of its affiliated academies" />
-            <Typography sx={{ fontWeight: 700, mb: 1.5 }}>Primary Organization</Typography>
-            <Box sx={{ maxWidth: { md: 'calc(33.33% - 16px)' }, mb: 4 }}>
-              <OrgCard org={{ ...selected, affiliates: [] }} badge="Primary" onClick={() => setModeFor(selected)} />
-            </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 2 }}>
-              <Typography sx={{ fontWeight: 700 }}>Affiliated Academies ({selected.affiliates?.length ?? 0})</Typography>
-              <SearchBox value={search} onChange={setSearch} />
-            </Stack>
-            {!affiliates.length ? <Panel><EmptyState text="No academy matches your search." /></Panel> : (
-              <Grid container spacing={3}>
-                {affiliates.map((a) => (
-                  <Grid key={a.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                    <OrgCard org={a} onClick={() => open(a)} />
-                  </Grid>
-                ))}
-              </Grid>
-            )}
-          </>
+      <Container maxWidth="sm" sx={{ py: { xs: 3, md: 5 } }}>
+        {selected && (
+          <Button startIcon={<ArrowBackIcon />} onClick={() => show(null)} sx={{ mb: 2 }}>All academies</Button>
         )}
+        <PageHeader title={group ? group.name : 'Select Academy'} subtitle={data?.length ? 'Choose the academy you want to manage' : undefined}
+          actions={isAdmin && (
+            <HeaderButton icon={<AddIcon />} onClick={() => setCreating({ parent: group })}>
+              {group ? 'Add Academy' : 'Add Organization'}
+            </HeaderButton>
+          )} />
+        {created && (
+          <Alert severity="success" onClose={() => setCreated(null)} sx={{ mb: 2 }}>
+            {created.name} was created. Open it and add its Owner under Staff.
+          </Alert>
+        )}
+        <Panel>
+          {!data?.length ? (
+            <EmptyState text={isAdmin
+              ? 'No organization exists yet. Use Add Organization to create the first one.'
+              : 'You do not have access to any academy yet.'} />
+          ) : (
+            <>
+              {group && (
+                <>
+                  <ListHeading>Primary organization</ListHeading>
+                  <OrgRow org={group} onClick={() => setModeFor(group)} tags={<TypeChip small label="Primary" tone="blue" />} />
+                  <ListHeading>Affiliated academies ({all.length})</ListHeading>
+                </>
+              )}
+              {all.length >= SEARCH_FROM && (
+                <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end', borderBottom: `1px solid ${BRAND.border}` }}>
+                  <SearchBox value={search} onChange={setSearch} />
+                </Box>
+              )}
+              {!shown.length ? <EmptyState text="No academy matches your search." /> : shown.map((o) => (
+                <OrgRow key={o.id} org={o}
+                  onClick={() => (!group && isGroup(o) ? show(o) : open(o.id))}
+                  action={isAdmin && !group && o.primary ? (
+                    <Button size="small" startIcon={<AddIcon />} onClick={() => setCreating({ parent: o })}>Add academy</Button>
+                  ) : undefined}
+                  tags={!group && isGroup(o) ? (
+                    <>
+                      <TypeChip small label="Primary" tone="blue" />
+                      <TypeChip small label={`${o.affiliates!.length} affiliate${o.affiliates!.length === 1 ? '' : 's'}`} tone="green" />
+                    </>
+                  ) : undefined} />
+              ))}
+            </>
+          )}
+        </Panel>
       </Container>
+
+      <OrganizationDialog open={!!creating} parent={creating?.parent ?? null} onClose={() => setCreating(null)}
+        onCreated={(org) => { setCreating(null); setCreated(org); }} />
 
       <Dialog open={!!modeFor} onClose={() => setModeFor(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{modeFor?.name}</DialogTitle>
@@ -160,9 +199,9 @@ export function OrgSelectorPage() {
           </Typography>
           <Stack spacing={1.5}>
             <ModeOption icon={<ApartmentOutlinedIcon />} title="Primary Organization" text="See every affiliated academy together"
-              onClick={() => modeFor && open(modeFor, 'primary')} />
+              onClick={() => modeFor && open(modeFor.id, 'primary')} />
             <ModeOption icon={<AdminPanelSettingsOutlinedIcon />} title="Academy Admin" text="Manage this academy on its own"
-              onClick={() => modeFor && open(modeFor, 'academy')} />
+              onClick={() => modeFor && open(modeFor.id, 'academy')} />
           </Stack>
         </DialogContent>
       </Dialog>

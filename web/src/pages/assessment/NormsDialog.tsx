@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, ListSubheader, MenuItem, Stack,
-  Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -12,6 +12,7 @@ import { useOrg } from '../../org/OrgContext';
 import { ConfirmDialog, EmptyState } from '../../components/common';
 import { Loading } from '../../App';
 import { GENDER_LABEL } from './grades';
+import { Table } from '../../components/Table';
 
 const GRADES = ['grade2', 'grade3', 'grade4', 'grade5'] as const;
 const AGE = /^\d{1,2}$/;
@@ -124,7 +125,7 @@ export function NormsDialog({ assessmentId, onClose }: { assessmentId: string | 
               {saved && <Alert severity="success">{saved}</Alert>}
               {!rows.length ? <EmptyState text="No norms for this parameter yet." /> : (
                 <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small">
+                  <Table size="small" phone="open">
                     <TableHead><TableRow>
                       <TableCell>Gender</TableCell>
                       <TableCell>Age from</TableCell>

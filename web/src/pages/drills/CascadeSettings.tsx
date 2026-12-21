@@ -14,9 +14,9 @@ import { BRAND } from '../../theme';
 const MAX_ITEMS = 100;
 const MAX_ACADEMIES = 20;
 
-function Checklist({ title, choices, selected, onChange, max, empty, searchable }: {
+function Checklist({ title, choices, selected, onChange, max, empty, searchable, readOnly }: {
   title: string; choices: CascadeChoice[]; selected: string[]; onChange: (ids: string[]) => void; max: number;
-  empty: string; searchable?: boolean;
+  empty: string; searchable?: boolean; readOnly?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const shown = choices.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -27,15 +27,22 @@ function Checklist({ title, choices, selected, onChange, max, empty, searchable 
   };
   return (
     <Box>
-      <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 1 }}>{title} ({selected.length} selected)</Typography>
+      <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 1 }}>
+        {title} ({readOnly ? choices.length : `${selected.length} selected`})
+      </Typography>
       {searchable && choices.length > 8 && <Box sx={{ mb: 1 }}><SearchBox value={search} onChange={setSearch} /></Box>}
       <Box sx={{ border: `1px solid ${BRAND.border}`, borderRadius: 1, maxHeight: 280, overflowY: 'auto', px: 1.5, py: 0.5 }}>
         {!choices.length ? <Typography variant="body2" color="text.secondary" sx={{ py: 1.5 }}>{empty}</Typography> : (
           <Stack>
-            <FormControlLabel label={<Typography variant="body2" fontWeight={500}>Select all</Typography>}
-              control={<Checkbox size="small" checked={allOn} onChange={toggleAll} />} />
+            {!readOnly && (
+              <FormControlLabel label={<Typography variant="body2" fontWeight={500}>Select all</Typography>}
+                control={<Checkbox size="small" checked={allOn} onChange={toggleAll} />} />
+            )}
             {shown.map((c) => {
               const on = selected.includes(c.id);
+              if (readOnly) {
+                return <Typography key={c.id} variant="body2" sx={{ py: 0.75, wordBreak: 'break-word' }}>{c.name}</Typography>;
+              }
               return (
                 <FormControlLabel key={c.id} label={<Typography variant="body2" sx={{ wordBreak: 'break-word' }}>{c.name}</Typography>}
                   control={<Checkbox size="small" checked={on} disabled={!on && selected.length >= max}
@@ -53,10 +60,13 @@ function Checklist({ title, choices, selected, onChange, max, empty, searchable 
 export function CascadeSettings() {
   const { orgId, can } = useOrg();
   const qc = useQueryClient();
+  // Without Settings: Manage the lists can be read but nothing can be copied.
+  const readOnly = !can('SETTINGS', 'MANAGE');
+  const level = readOnly ? 'VIEW' : 'MANAGE';
   const types: { value: CascadeType; label: string; allowed: boolean }[] = [
-    { value: 'DRILLS', label: 'Coaching Drills', allowed: can('COACHING_DRILLS', 'MANAGE') },
-    { value: 'CATEGORIES', label: 'Activity Categories', allowed: can('SETTINGS', 'MANAGE') },
-    { value: 'TESTS', label: 'Assessment Tests', allowed: can('ASSESSMENT', 'MANAGE') },
+    { value: 'DRILLS', label: 'Coaching Drills', allowed: can('COACHING_DRILLS', level) },
+    { value: 'CATEGORIES', label: 'Activity Categories', allowed: can('SETTINGS', level) },
+    { value: 'TESTS', label: 'Assessment Tests', allowed: can('ASSESSMENT', level) },
   ];
   const allowed = types.filter((t) => t.allowed);
   const [type, setType] = useState<CascadeType>(allowed[0]?.value ?? 'CATEGORIES');
@@ -92,6 +102,7 @@ export function CascadeSettings() {
         Copy activities from this academy into its child academies. Each gets its own copy, so later changes here do not
         reach it. Anything a child academy already has by the same name is skipped.
       </Typography>
+      {readOnly && <Alert severity="info">You can see what can be copied. Copying needs Settings: Manage.</Alert>}
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {result?.academies.map((a) => (
         <Alert key={a.academyId} severity={a.copied.length ? 'success' : 'info'}>
@@ -107,11 +118,12 @@ export function CascadeSettings() {
           <Grid container spacing={3}>
             <Grid size={{ xs: 12, md: 7 }}>
               <Checklist key={type} title="Activities" choices={options.data.items} selected={items} onChange={setItems}
-                max={MAX_ITEMS} searchable empty="Nothing of this type to copy yet." />
+                max={MAX_ITEMS} searchable readOnly={readOnly} empty="Nothing of this type to copy yet." />
             </Grid>
             <Grid size={{ xs: 12, md: 5 }}>
               <Checklist title="Child academies" choices={options.data.academies} selected={academies} onChange={setAcademies}
-                max={MAX_ACADEMIES} empty="This academy has no child academies you can copy into." />
+                max={MAX_ACADEMIES} readOnly={readOnly}
+                empty={readOnly ? 'This academy has no child academies.' : 'This academy has no child academies you can copy into.'} />
             </Grid>
           </Grid>
           {type === 'CATEGORIES' && (
@@ -123,11 +135,13 @@ export function CascadeSettings() {
           {type === 'TESTS' && (
             <Typography variant="body2" color="text.secondary">A test is copied with its parameters and norms.</Typography>
           )}
-          <div>
-            <Button variant="contained" disabled={!items.length || !academies.length || run.isPending} onClick={() => run.mutate()}>
-              {run.isPending ? 'Copying…' : 'Cascade'}
-            </Button>
-          </div>
+          {!readOnly && (
+            <div>
+              <Button variant="contained" disabled={!items.length || !academies.length || run.isPending} onClick={() => run.mutate()}>
+                {run.isPending ? 'Copying…' : 'Cascade'}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </Stack>

@@ -1,5 +1,6 @@
 package com.athleet.academy.attendance.service;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.attendance.domain.AttendanceConfig;
 import com.athleet.academy.attendance.domain.PunchSource;
 import com.athleet.academy.attendance.domain.StaffAttendance;
@@ -10,6 +11,7 @@ import com.athleet.academy.attendance.dto.AttendanceDtos.PunchInRequest;
 import com.athleet.academy.attendance.dto.AttendanceDtos.PunchOutRequest;
 import com.athleet.academy.attendance.dto.AttendanceDtos.ShiftDetail;
 import com.athleet.academy.attendance.dto.AttendanceDtos.ShiftResponse;
+import com.athleet.academy.attendance.dto.AttendanceDtos.StaffPick;
 import com.athleet.academy.attendance.repository.StaffAttendanceRepository;
 import com.athleet.academy.center.domain.Batch;
 import com.athleet.academy.center.domain.Center;
@@ -178,11 +180,7 @@ public class StaffAttendanceService {
     public PageResponse<ShiftResponse> list(UUID orgId, UUID centerId, UUID userId, LocalDate from, LocalDate to,
                                             int page, int size, String sort) {
         OrgAccess a = access.require(orgId, AppModule.ATTENDANCE, AccessLevel.VIEW);
-        UUID scopeCenter = centerId;
-        if (!a.allCenters()) {
-            if (centerId != null) a.requireCenter(centerId);
-            scopeCenter = a.centerId();
-        }
+        CenterScope scopeCenter = a.scope(centerId);
         LocalDate end = to == null ? clock.today() : to;
         LocalDate start = from == null ? end.minusDays(6) : from;
         checkRange(start, end);
@@ -191,6 +189,25 @@ public class StaffAttendanceService {
                 Pages.of(page, size, sort, SORTS, Sort.by(Sort.Direction.DESC, "inAt").and(Sort.by("id"))));
         Names names = names(orgId, result.getContent());
         return PageResponse.of(result, s -> names.shift(s, cfg));
+    }
+
+    /**
+     * Active staff in the caller's scope, for "Add shift" and the In/Out filter. Needs only Attendance view, so a
+     * Center Manager without Staff access can pick people; a class-scoped role sees only staff assigned to its class.
+     */
+    @Transactional(readOnly = true)
+    public List<StaffPick> staffPicks(UUID orgId) {
+        OrgAccess a = access.require(orgId, AppModule.ATTENDANCE, AccessLevel.VIEW);
+        List<UUID> ids = a.allCenters()
+                ? memberships.staffUserIds(orgId, MembershipStatus.ACTIVE)
+                : memberships.staffUserIdsAssignedToCenters(orgId, a.centerIds(), MembershipStatus.ACTIVE);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return users.findByIdIn(ids).stream()
+                .map(u -> new StaffPick(u.getId(), u.fullName()))
+                .sorted(java.util.Comparator.comparing(StaffPick::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     /** One shift with short-lived selfie links. Staff may open their own shifts; supervisors those in their scope. */
@@ -203,7 +220,7 @@ public class StaffAttendanceService {
             if (!a.can(AppModule.ATTENDANCE, AccessLevel.VIEW)) {
                 throw new ForbiddenException("Missing permission ATTENDANCE:VIEW");
             }
-            if (a.centerId() != null && !a.centerId().equals(s.getCenterId())) {
+            if (!a.inScope(s.getCenterId())) {
                 throw new NotFoundException("Shift not found.");
             }
         }
@@ -219,7 +236,7 @@ public class StaffAttendanceService {
         OrgAccess a = access.require(orgId, AppModule.ATTENDANCE_APPROVAL, AccessLevel.MANAGE);
         Membership target = memberships.findByUserIdAndOrganizationIdAndStatus(req.userId(), orgId, MembershipStatus.ACTIVE)
                 .orElseThrow(() -> new NotFoundException("Staff member not found."));
-        if (a.centerId() != null && !a.centerId().equals(target.getCenterId())) {
+        if (!a.inScope(target.getCenterId())) {
             throw new NotFoundException("Staff member not found.");
         }
         UUID centerId = req.centerId() != null ? req.centerId() : target.getCenterId();
@@ -245,7 +262,7 @@ public class StaffAttendanceService {
         OrgAccess a = access.require(orgId, AppModule.ATTENDANCE_APPROVAL, AccessLevel.MANAGE);
         StaffAttendance s = shifts.findByIdAndOrganizationId(shiftId, orgId)
                 .orElseThrow(() -> new NotFoundException("Shift not found."));
-        if (a.centerId() != null && !a.centerId().equals(s.getCenterId())) {
+        if (!a.inScope(s.getCenterId())) {
             throw new NotFoundException("Shift not found.");
         }
         if (req.version() == null || !req.version().equals(s.getVersion())) {
@@ -293,13 +310,19 @@ public class StaffAttendanceService {
         }
     }
 
-    /** CENTER-role staff always punch at their own center; head-office staff may name one. */
+    /**
+     * CENTER-role staff always punch at their own center; CLUSTER-role staff at one of theirs, or with no center (like
+     * head office) when they have several and name none; head-office staff may name one.
+     */
     private UUID punchCenter(StaffContext sc, UUID orgId, UUID requested) {
-        if (sc.centerRole()) {
-            if (requested != null && !requested.equals(sc.centerId())) {
-                throw new BusinessRuleException("CENTER_MISMATCH", "You can only punch in at your own class.");
+        if (sc.centerBound()) {
+            if (requested != null) {
+                if (!sc.worksAt(requested)) {
+                    throw new BusinessRuleException("CENTER_MISMATCH", "You can only punch in at your own class.");
+                }
+                return requested;
             }
-            return sc.centerId();
+            return sc.onlyCenter();
         }
         if (requested != null && !centers.existsByIdAndOrganizationId(requested, orgId)) {
             throw new NotFoundException("Class not found.");

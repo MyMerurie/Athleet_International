@@ -256,7 +256,7 @@ public class FeePaymentService {
         Specification<FeePayment> spec = (root, query, cb) -> {
             List<Predicate> preds = new ArrayList<>();
             preds.add(cb.equal(root.get("organizationId"), orgId));
-            if (a.centerId() != null) preds.add(cb.equal(root.get("centerId"), a.centerId()));
+            if (!a.allCenters()) preds.add(root.get("centerId").in(a.scope().ids()));
             if (studentId != null) preds.add(cb.equal(root.get("studentId"), studentId));
             if (status != null) preds.add(cb.equal(root.get("status"), status));
             if (mode != null) preds.add(cb.equal(root.get("paymentMode"), mode));
@@ -300,7 +300,7 @@ public class FeePaymentService {
     @Transactional(readOnly = true)
     public PageResponse<ChequeResponse> listCheques(UUID orgId, ChequeStatus status, String search, int page, int size) {
         OrgAccess a = access.require(orgId, AppModule.FEES, AccessLevel.VIEW);
-        Page<FeeCheque> rows = cheques.search(orgId, a.centerId(), status, Text.likePattern(search),
+        Page<FeeCheque> rows = cheques.search(orgId, a.scope(), status, Text.likePattern(search),
                 PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), Pages.MAX_SIZE)));
         Map<UUID, Student> studentMap = loadStudents(orgId, rows.getContent().stream().map(FeeCheque::getStudentId).collect(Collectors.toSet()));
         Map<UUID, FeeInvoice> invMap = loadInvoices(rows.getContent().stream().map(FeeCheque::getInvoiceId).collect(Collectors.toSet()));

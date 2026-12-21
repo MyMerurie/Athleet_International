@@ -84,7 +84,9 @@ public class CascadeService {
 
     @Transactional(readOnly = true)
     public CascadeOptions options(UUID orgId, CascadeType type) {
-        requireCascade(orgId, type);
+        OrgAccess a = requirePrimaryHeadOffice(orgId, type, AccessLevel.VIEW);
+        // Someone who may only look sees the academies they can view; someone who may copy, those they can copy into.
+        AccessLevel level = a.can(AppModule.SETTINGS, AccessLevel.MANAGE) ? AccessLevel.MANAGE : AccessLevel.VIEW;
         PageRequest limit = PageRequest.of(0, MAX_OPTIONS);
         List<Choice> items = switch (type) {
             case DRILLS -> choices(drills.names(orgId, limit));
@@ -95,7 +97,7 @@ public class CascadeService {
             }
         };
         List<Choice> academies = organizations.findByParentIdOrderByNameAsc(orgId).stream()
-                .filter(o -> mayChange(o.getId(), type))
+                .filter(o -> access.canAcrossCenters(o.getId(), module(type), level))
                 .map(o -> new Choice(o.getId(), o.getName()))
                 .toList();
         return new CascadeOptions(items, academies);
@@ -103,7 +105,7 @@ public class CascadeService {
 
     @Transactional
     public CascadeResult cascade(UUID orgId, CascadeRequest r) {
-        OrgAccess a = requireCascade(orgId, r.type());
+        OrgAccess a = requirePrimaryHeadOffice(orgId, r.type(), AccessLevel.MANAGE);
         List<Organization> targets = targets(orgId, r);
         Set<UUID> items = new LinkedHashSet<>(r.itemIds());
         List<AcademyResult> results = switch (r.type()) {
@@ -277,10 +279,13 @@ public class CascadeService {
         };
     }
 
-    /** Head office of a primary academy with Settings manage and manage on what is being copied. */
-    private OrgAccess requireCascade(UUID orgId, CascadeType type) {
-        OrgAccess a = access.require(orgId, AppModule.SETTINGS, AccessLevel.MANAGE);
-        if (!a.allCenters() || !a.can(module(type), AccessLevel.MANAGE)) {
+    /**
+     * Head office of a primary academy holding {@code level} on both Settings and what is being copied:
+     * view to see the lists, manage to copy.
+     */
+    private OrgAccess requirePrimaryHeadOffice(UUID orgId, CascadeType type, AccessLevel level) {
+        OrgAccess a = access.require(orgId, AppModule.SETTINGS, level);
+        if (!a.allCenters() || !a.can(module(type), level)) {
             throw new ForbiddenException("Only head office can cascade these.");
         }
         if (!organizations.findById(orgId).map(Organization::isPrimary).orElse(false)) {

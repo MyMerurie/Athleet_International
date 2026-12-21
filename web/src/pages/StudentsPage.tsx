@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, IconButton, InputLabel,
-  Link, Menu, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Link, Menu, MenuItem, Select, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -12,17 +12,19 @@ import { api, errorMessage } from '../api/client';
 import type { Page, Student, StudentStatus, StudentSummary } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import {
-  EmptyState, FilterPopover, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard, useDebounced,
-} from '../components/common';
+  EmptyState, FilterPopover, HeaderButton, PageHeader, Segmented, SquarePagination, TableCard, useDebounced, emptyOption } from '../components/common';
 import { useBatchOptions, useCenterOptions } from '../components/options';
 import { StudentDialog } from './StudentDialog';
+import { useIsPhone } from '../components/useIsPhone';
 import { TagsDialog } from './StudentRecords';
+import { RateStudentDialog } from './competition/StudentRating';
 import { IdCardDialog } from './StudentIdCard';
 import { TransferDialog } from './StudentTransfer';
 import { BulkDialog, ImportDialog } from './StudentBulk';
 import { StudentMonthDialog } from './attendance/StudentMonthDialog';
 import { Loading } from '../App';
 import { BRAND } from '../theme';
+import { Table } from '../components/Table';
 
 function useStudentCount(orgId: string, status: StudentStatus) {
   return useQuery({
@@ -58,6 +60,7 @@ function BatchesDialog({ student, onClose }: { student: Student | null; onClose:
             <InputLabel id="move-center-label">{centerLabel}</InputLabel>
             <Select labelId="move-center-label" label={centerLabel} value={current} onChange={(e) => { setCenterId(e.target.value); setBatchIds([]); }}>
               {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+              {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
             </Select>
           </FormControl>
           <FormControl>
@@ -65,6 +68,7 @@ function BatchesDialog({ student, onClose }: { student: Student | null; onClose:
             <Select multiple labelId="move-batch-label" label="Batch" value={selected}
               onChange={(e) => setBatchIds(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}>
               {(batches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+              {emptyOption(batches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, batches)}
             </Select>
           </FormControl>
         </Stack>
@@ -114,6 +118,7 @@ export function StudentsPage() {
   const [params, setParams] = useSearchParams();
   const manage = can('STUDENT', 'MANAGE');
   const viewAttendance = can('ATTENDANCE');
+  const phone = useIsPhone();
   const [status, setStatus] = useState<StudentStatus>('ACTIVE');
   const [search, setSearch] = useState(params.get('search') ?? '');
   const [page, setPage] = useState(0);
@@ -129,6 +134,7 @@ export function StudentsPage() {
   const [tagsFor, setTagsFor] = useState<Student | null>(null);
   const [cardFor, setCardFor] = useState<Student | null>(null);
   const [transferFor, setTransferFor] = useState<Student | null>(null);
+  const [rateFor, setRateFor] = useState<StudentSummary | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -176,6 +182,7 @@ export function StudentsPage() {
       if (action === 'deregister') setDeregFor(row);
       if (action === 'approve') approve.mutate(row.id);
       if (action === 'attendance') setAttendanceFor(row);
+      if (action === 'rate') setRateFor(row);
     } catch (e) {
       setActionError(errorMessage(e));
     }
@@ -194,8 +201,8 @@ export function StudentsPage() {
   const allOnPage = items.length > 0 && items.every((s) => selected.includes(s.id));
 
   const selectionBar = (
-    <Stack direction="row" spacing={2} alignItems="center"
-      sx={{ bgcolor: alpha(BRAND.primary, 0.08), borderRadius: 2, px: 2, py: 1, width: '100%' }}>
+    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center"
+      sx={{ bgcolor: alpha(BRAND.primary, 0.08), borderRadius: 2, px: 2, py: 1, width: '100%', whiteSpace: 'nowrap' }}>
       <Typography fontWeight={500} color="primary">{selected.length} selected</Typography>
       <Box sx={{ flexGrow: 1 }} />
       <Button onClick={() => setSelected([])}>Clear</Button>
@@ -271,9 +278,14 @@ export function StudentsPage() {
                   <TableCell align="center">{s.grade ?? '-'}</TableCell>
                   <TableCell align="center" sx={{ wordBreak: 'break-all' }}>{s.email ?? 'N/A'}</TableCell>
                   <TableCell align="center">
-                    <IconButton size="small" aria-label={`Actions for ${s.firstName}`} onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
+                    {phone ? (
+                      <Button variant="outlined" startIcon={<MoreVertIcon />} aria-label={`Actions for ${s.firstName}`}
+                        onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>Actions</Button>
+                    ) : (
+                      <IconButton size="small" aria-label={`Actions for ${s.firstName}`} onClick={(e) => setMenu({ el: e.currentTarget, row: s })}>
+                        <MoreVertIcon fontSize="small" />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -289,6 +301,7 @@ export function StudentsPage() {
           <TextField select label={centerLabel} value={draft.centerId} onChange={(e) => setDraft({ centerId: e.target.value, batchId: '' })}>
             <MenuItem value="">All</MenuItem>
             {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+            {emptyOption(centers.data, `No ${centerLabel.toLowerCase()} set up yet`, centers)}
           </TextField>
         )}
         <TextField select label="Batch" value={draft.batchId} disabled={!draftCenter}
@@ -296,6 +309,7 @@ export function StudentsPage() {
           onChange={(e) => setDraft({ ...draft, batchId: e.target.value })}>
           <MenuItem value="">All</MenuItem>
           {(draftBatches.data ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+          {emptyOption(draftBatches.data, `No batches in this ${centerLabel.toLowerCase()} yet`, draftBatches)}
         </TextField>
       </FilterPopover>
 
@@ -307,6 +321,7 @@ export function StudentsPage() {
         {manage && <MenuItem onClick={() => menu && act('transfer', menu.row)}>Transfer Student</MenuItem>}
         {viewAttendance && <MenuItem onClick={() => menu && act('attendance', menu.row)}>Attendance</MenuItem>}
         {manage && <MenuItem onClick={() => menu && act('tags', menu.row)}>Tag Student</MenuItem>}
+        {manage && <MenuItem onClick={() => menu && act('rate', menu.row)}>Rate Student</MenuItem>}
         <MenuItem onClick={() => menu && act('injuries', menu.row)}>Injury Log</MenuItem>
         <MenuItem onClick={() => menu && act('history', menu.row)}>Student History</MenuItem>
         <MenuItem onClick={() => menu && act('idcard', menu.row)}>ID Card</MenuItem>
@@ -318,6 +333,7 @@ export function StudentsPage() {
       <DeregisterDialog student={deregFor} onClose={() => setDeregFor(null)} />
       <StudentMonthDialog student={attendanceFor} onClose={() => setAttendanceFor(null)} />
       <TagsDialog student={tagsFor} onClose={() => setTagsFor(null)} />
+      {rateFor && <RateStudentDialog student={{ id: rateFor.id, name: `${rateFor.firstName} ${rateFor.lastName ?? ''}`.trim() }} onClose={() => setRateFor(null)} />}
       <IdCardDialog student={cardFor} onClose={() => setCardFor(null)} />
       <TransferDialog student={transferFor} onClose={() => setTransferFor(null)} />
       <BulkDialog open={bulkOpen} status={status} ids={selected} onClose={() => setBulkOpen(false)}

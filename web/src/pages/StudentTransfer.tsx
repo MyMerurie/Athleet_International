@@ -5,6 +5,7 @@ import { api, errorMessage, fieldErrors } from '../api/client';
 import type { Student, TransferTarget } from '../api/types';
 import { useOrg } from '../org/OrgContext';
 import { Loading } from '../App';
+import { emptyOption } from '../components/common';
 
 /** Transfer a student to another academy of the same group: academy, then class, then batches. */
 export function TransferDialog({ student, onClose }: { student: Student | null; onClose: () => void }) {
@@ -46,14 +47,17 @@ export function TransferDialog({ student, onClose }: { student: Student | null; 
               </Alert>
               <TextField select label="Academy" value={targetId} onChange={(e) => { setTargetId(e.target.value); setCenterId(''); setBatchIds([]); }}>
                 {targets.data.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+                {emptyOption(targets.data, 'No other academy in this group to transfer to')}
               </TextField>
               <TextField select label={centerLabel} value={centerId} disabled={!target}
                 onChange={(e) => { setCenterId(e.target.value); setBatchIds([]); }}>
                 {(target?.centers ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                {emptyOption(target?.centers, `No ${centerLabel.toLowerCase()} in that academy yet`)}
               </TextField>
               <TextField select label="Batch" value={batchIds} disabled={!center} SelectProps={{ multiple: true }}
                 onChange={(e) => setBatchIds(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}>
                 {(center?.batches ?? []).map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+                {emptyOption(center?.batches, `No batches in that ${centerLabel.toLowerCase()} yet`)}
               </TextField>
             </Stack>
           )}

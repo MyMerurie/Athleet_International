@@ -10,6 +10,7 @@ import com.athleet.academy.drill.dto.DrillDtos.DrillRequest;
 import com.athleet.academy.drill.dto.DrillDtos.DrillSummary;
 import com.athleet.academy.drill.repository.ActivityCategoryRepository;
 import com.athleet.academy.drill.repository.CoachingDrillRepository;
+import com.athleet.academy.lessonplan.repository.LessonPlanRepository;
 import com.athleet.core.audit.service.AuditService;
 import com.athleet.core.common.error.BusinessRuleException;
 import com.athleet.core.common.error.ConflictException;
@@ -48,14 +49,16 @@ public class DrillService {
     private final AccessService access;
     private final CoachingDrillRepository drills;
     private final ActivityCategoryRepository categories;
+    private final LessonPlanRepository lessonPlans;
     private final FileService files;
     private final AuditService audit;
 
     public DrillService(AccessService access, CoachingDrillRepository drills, ActivityCategoryRepository categories,
-                        FileService files, AuditService audit) {
+                        LessonPlanRepository lessonPlans, FileService files, AuditService audit) {
         this.access = access;
         this.drills = drills;
         this.categories = categories;
+        this.lessonPlans = lessonPlans;
         this.files = files;
         this.audit = audit;
     }
@@ -115,7 +118,12 @@ public class DrillService {
     @Transactional
     public void delete(UUID orgId, UUID drillId) {
         OrgAccess a = requireChange(orgId);
-        drills.delete(load(orgId, drillId));
+        CoachingDrill d = load(orgId, drillId);
+        if (lessonPlans.usesDrill(drillId)) {
+            throw new BusinessRuleException("DRILL_IN_USE",
+                    "This drill is used in a lesson plan. Set it to Inactive instead.");
+        }
+        drills.delete(d);
         audit.record(orgId, a.userId(), "COACHING_DRILL", drillId, "DELETE", null);
     }
 

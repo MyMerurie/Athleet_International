@@ -1,5 +1,6 @@
 package com.athleet.academy.center.repository;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.center.domain.Center;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,10 +24,10 @@ public interface CenterRepository extends JpaRepository<Center, UUID> {
 
     @Query("""
             select c from Center c where c.organizationId = :orgId
-              and (:centerId is null or c.id = :centerId)
+              and (:#{#scope.all()} = true or c.id in :#{#scope.ids()})
               and (:search is null or lower(c.name) like :search or lower(coalesce(c.city, '')) like :search)
             """)
-    Page<Center> search(UUID orgId, UUID centerId, String search, Pageable pageable);
+    Page<Center> search(UUID orgId, CenterScope scope, String search, Pageable pageable);
 
     List<Center> findByIdIn(Collection<UUID> ids);
 

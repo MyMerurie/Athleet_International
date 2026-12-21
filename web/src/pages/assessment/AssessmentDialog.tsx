@@ -30,13 +30,15 @@ function withCurrent<T extends { id: string }>(offered: T[], current: T[]): T[] 
   return [...offered, ...current.filter((c) => !offered.some((o) => o.id === c.id))];
 }
 
-function MultiSelect<T extends { id: string; name: string }>({ label, options, value, onChange, groupBy, helper, required }: {
+function MultiSelect<T extends { id: string; name: string }>({ label, options, value, onChange, groupBy, helper, required, empty, loading }: {
   label: string; options: T[]; value: string[]; onChange: (ids: string[]) => void;
-  groupBy?: (o: T) => string; helper?: string; required?: boolean;
+  groupBy?: (o: T) => string; helper?: string; required?: boolean; empty: string; loading: boolean;
 }) {
   return (
     <Autocomplete
       multiple disableCloseOnSelect
+      noOptionsText={empty}
+      loading={loading}
       options={options}
       groupBy={groupBy}
       value={options.filter((o) => value.includes(o.id))}
@@ -144,10 +146,10 @@ export function AssessmentDialog({ open, assessmentId, onClose, onSaved }: {
           <TextField label="Frequency" select value="ONE_TIME">
             <MenuItem value="ONE_TIME">One Time</MenuItem>
           </TextField>
-          <MultiSelect label="Tests" required options={tests} value={testIds} onChange={setTestIds} />
-          <MultiSelect<BatchChoice> label="Batches" required options={batches} value={batchIds} onChange={setBatchIds}
+          <MultiSelect label="Tests" required loading={options.isLoading} empty="No active tests. Add one in the test bank." options={tests} value={testIds} onChange={setTestIds} />
+          <MultiSelect<BatchChoice> label="Batches" required loading={options.isLoading} empty="No batches yet. Add them under Classes." options={batches} value={batchIds} onChange={setBatchIds}
             groupBy={(o) => o.group} helper={`Grouped by ${centerLabel.toLowerCase()}.`} />
-          <MultiSelect label="Assessors" options={staff} value={staffIds} onChange={setStaffIds}
+          <MultiSelect label="Assessors" loading={options.isLoading} empty="No staff to choose from yet." options={staff} value={staffIds} onChange={setStaffIds}
             helper="Optional. The staff taking the measurements." />
         </Stack>
       </DialogContent>

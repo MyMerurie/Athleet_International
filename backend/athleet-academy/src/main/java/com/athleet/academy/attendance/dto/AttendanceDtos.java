@@ -60,7 +60,7 @@ public final class AttendanceDtos {
 
     public record SessionDetail(UUID id, Long version, UUID centerId, UUID batchId, String batchName, LocalDate date,
                                 SessionStatus status, String reviewReason, boolean editable, boolean canSubmit,
-                                boolean canReview, List<MarkResponse> marks) {
+                                boolean canReview, boolean needsPunchIn, List<MarkResponse> marks) {
     }
 
     public record SessionSummary(UUID id, Long version, UUID centerId, String centerName, UUID batchId, String batchName,
@@ -113,6 +113,10 @@ public final class AttendanceDtos {
             @NotBlank @Size(min = 3, max = 300) String reason) {
     }
 
+    /** A staff member who can be picked for "Add shift" or the In/Out filter. */
+    public record StaffPick(UUID userId, String name) {
+    }
+
     public record ShiftResponse(UUID id, Long version, UUID userId, String staffName, UUID centerId, String centerName,
                                 UUID batchId, String batchName, LocalDate workDate, Instant inAt, Instant outAt,
                                 PunchSource source, Integer inDistanceM, Boolean inOutsideGeofence, Integer outDistanceM,
@@ -134,7 +138,7 @@ public final class AttendanceDtos {
     }
 
     public record LiveSessionRow(UUID batchId, String batchName, List<String> coaches, SessionStatus status, long present,
-                                 long absent, long total) {
+                                 long absent, long total, boolean staffOnGround) {
     }
 
     public record LiveGroup(UUID id, String name, List<LiveStaffRow> staff, List<LiveSessionRow> sessions) {

@@ -51,6 +51,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -137,19 +138,19 @@ public class MessagingService {
         PageRequest request = PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), Pages.MAX_SIZE));
         Page<MessageCampaign> rows = a.allCenters()
                 ? campaigns.findByOrganizationIdOrderBySentAtDesc(orgId, request)
-                : campaigns.findVisibleToCenter(orgId, a.userId(), a.centerId(), batchIdsOf(orgId, a.centerId()), request);
+                : campaigns.findVisibleToCenters(orgId, a.userId(), a.scope().ids(), batchIdsOf(a.scope().ids()), request);
         return PageResponse.of(rows, MessagingService::toCampaignDto);
     }
 
-    /** Staff the caller may pick as recipients: class staff only see their own class. */
+    /** Staff the caller may pick as recipients: class and cluster staff only see their own classes. */
     @Transactional(readOnly = true)
     public List<StaffOption> staffOptions(UUID orgId) {
         OrgAccess a = access.require(orgId, AppModule.MESSAGING, AccessLevel.MANAGE);
         return expenseService.staffOptionsWithAccess(a);
     }
 
-    private List<UUID> batchIdsOf(UUID orgId, UUID centerId) {
-        List<UUID> ids = batches.findByCenterIdAndOrganizationIdOrderByNameAsc(centerId, orgId).stream()
+    private List<UUID> batchIdsOf(Collection<UUID> centerIds) {
+        List<UUID> ids = batches.findByCenterIdInOrderByNameAsc(centerIds).stream()
                 .map(Batch::getId).toList();
         // An empty IN list is not valid in every database, so match nothing with a random id instead.
         return ids.isEmpty() ? List.of(UUID.randomUUID()) : ids;
@@ -157,21 +158,21 @@ public class MessagingService {
 
     @Transactional(readOnly = true)
     public List<MessageTemplateResponse> listTemplates(UUID orgId, MessageChannel channel) {
-        access.require(orgId, AppModule.MESSAGING, AccessLevel.VIEW);
+        OrgAccess a = access.require(orgId, AppModule.MESSAGING, AccessLevel.VIEW);
         List<MessageTemplate> list = channel == null
                 ? templates.findByOrganizationIdAndActiveTrueOrderByNameAsc(orgId)
                 : templates.findByOrganizationIdAndChannelAndActiveTrueOrderByNameAsc(orgId, channel);
-        return list.stream().map(MessagingService::toTemplateDto).toList();
+        return list.stream().map(t -> toTemplateDto(a, t)).toList();
     }
 
     @Transactional
     public MessageTemplateResponse createTemplate(UUID orgId, MessageTemplateRequest req) {
         OrgAccess a = access.require(orgId, AppModule.MESSAGING, AccessLevel.MANAGE);
         MessageTemplate saved = templates.save(new MessageTemplate(
-                orgId, req.name().trim(), req.channel(), Text.clean(req.subject()), req.body().trim()));
+                orgId, a.userId(), req.name().trim(), req.channel(), Text.clean(req.subject()), req.body().trim()));
         audit.record(orgId, a.userId(), "MESSAGE_TEMPLATE", saved.getId(), "CREATE",
                 "Created template channel=" + saved.getChannel());
-        return toTemplateDto(saved);
+        return toTemplateDto(a, saved);
     }
 
     @Transactional
@@ -179,6 +180,10 @@ public class MessagingService {
         OrgAccess a = access.require(orgId, AppModule.MESSAGING, AccessLevel.MANAGE);
         MessageTemplate t = templates.findByIdAndOrganizationId(templateId, orgId)
                 .orElseThrow(() -> new NotFoundException("Template not found."));
+        if (!mayDelete(a, t)) {
+            throw new BusinessRuleException("CENTER_SCOPE_ONLY",
+                    "Only head-office staff can delete templates created by someone else.");
+        }
         templates.delete(t);
         audit.record(orgId, a.userId(), "MESSAGE_TEMPLATE", templateId, "DELETE", "Deleted template");
     }
@@ -229,7 +234,7 @@ public class MessagingService {
     private ResolvedTargets resolveTargets(UUID orgId, OrgAccess a, SendMessageRequest req) {
         return switch (req.recipientScope()) {
             case ACADEMY -> {
-                if (a.centerId() != null) {
+                if (!a.allCenters()) {
                     throw new BusinessRuleException("CENTER_SCOPE_ONLY", "Center-scoped users can only message their own center or batches.");
                 }
                 List<Student> list = students.findByOrganizationIdAndStatus(orgId, StudentStatus.ACTIVE);
@@ -269,7 +274,7 @@ public class MessagingService {
                 if (req.staffUserIds() != null && !req.staffUserIds().isEmpty()) {
                     List<UUID> validUserIds = a.allCenters()
                             ? memberships.userIdsInOrganization(orgId, MembershipStatus.ACTIVE, req.staffUserIds())
-                            : memberships.userIdsAssignedToCenter(orgId, a.centerId(), MembershipStatus.ACTIVE, req.staffUserIds());
+                            : memberships.userIdsAssignedToCenters(orgId, a.scope().ids(), MembershipStatus.ACTIVE, req.staffUserIds());
                     if (!a.allCenters() && validUserIds.size() < new HashSet<>(req.staffUserIds()).size()) {
                         throw new NotFoundException("Staff member not found.");
                     }
@@ -312,8 +317,15 @@ public class MessagingService {
         return cc + mobile.trim();
     }
 
-    private static MessageTemplateResponse toTemplateDto(MessageTemplate t) {
-        return new MessageTemplateResponse(t.getId(), t.getName(), t.getChannel(), t.getSubject(), t.getBody(), t.isActive());
+    /** Templates are shared by the whole academy, so class and cluster staff may delete only their own. */
+    private static boolean mayDelete(OrgAccess a, MessageTemplate t) {
+        return a.can(AppModule.MESSAGING, AccessLevel.MANAGE)
+                && (a.allCenters() || a.userId().equals(t.getCreatedBy()));
+    }
+
+    private static MessageTemplateResponse toTemplateDto(OrgAccess a, MessageTemplate t) {
+        return new MessageTemplateResponse(t.getId(), t.getName(), t.getChannel(), t.getSubject(), t.getBody(),
+                t.isActive(), mayDelete(a, t));
     }
 
     private static MessageCampaignResponse toCampaignDto(MessageCampaign c) {

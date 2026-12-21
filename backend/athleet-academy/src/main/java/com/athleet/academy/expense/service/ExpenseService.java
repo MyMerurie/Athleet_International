@@ -1,5 +1,6 @@
 package com.athleet.academy.expense.service;
 
+import com.athleet.core.iam.service.CenterScope;
 import com.athleet.academy.attendance.service.AttendanceClock;
 import com.athleet.academy.center.domain.Center;
 import com.athleet.academy.center.repository.CenterRepository;
@@ -102,7 +103,7 @@ public class ExpenseService {
         int boundedSize = Math.min(Math.max(size, 1), Pages.MAX_SIZE);
         int boundedPage = Math.max(page, 0);
 
-        Specification<Expense> spec = buildSpec(orgId, a.centerId(), staffUserId, status, fromDate, toDate, search);
+        Specification<Expense> spec = buildSpec(orgId, a.scope(), staffUserId, status, fromDate, toDate, search);
         Page<Expense> result = expenses.findAll(spec, PageRequest.of(
                 boundedPage, boundedSize,
                 Sort.by(Sort.Order.desc("expenseDate"), Sort.Order.desc("createdAt"))));
@@ -110,7 +111,7 @@ public class ExpenseService {
         Map<UUID, String> centerNames = loadCenterNames(orgId, result.getContent());
         boolean selfApprove = approvals.canSelfApprove(a);
         PageResponse<ExpenseResponse> pageDto = PageResponse.of(result, e -> toResponse(a, e, centerNames, selfApprove));
-        ExpenseSummaryResponse summary = computeSummary(orgId, a.centerId(), staffUserId, fromDate, toDate, search);
+        ExpenseSummaryResponse summary = computeSummary(orgId, a.scope(), staffUserId, fromDate, toDate, search);
         return new ExpenseListResponse(pageDto, summary);
     }
 
@@ -205,7 +206,7 @@ public class ExpenseService {
                   and m.status = :status
                 """);
         if (!a.allCenters()) {
-            jpql.append(" and m.centerId = :centerId");
+            jpql.append(" and m.centerId in :centerIds");
         }
         jpql.append(" order by u.firstName, u.lastName");
 
@@ -214,7 +215,7 @@ public class ExpenseService {
                 .setParameter("status", MembershipStatus.ACTIVE)
                 .setParameter("studentType", RoleType.STUDENT);
         if (!a.allCenters()) {
-            query.setParameter("centerId", a.centerId());
+            query.setParameter("centerIds", a.scope().ids());
         }
 
         return query.getResultList().stream()
@@ -228,7 +229,7 @@ public class ExpenseService {
     public byte[] exportCsv(UUID orgId, UUID staffUserId, ExpenseStatus status,
                             LocalDate fromDate, LocalDate toDate, String search) {
         OrgAccess a = access.require(orgId, AppModule.EXPENSE, AccessLevel.VIEW);
-        Specification<Expense> spec = buildSpec(orgId, a.centerId(), staffUserId, status, fromDate, toDate, search);
+        Specification<Expense> spec = buildSpec(orgId, a.scope(), staffUserId, status, fromDate, toDate, search);
         List<Expense> rows = expenses.findAll(spec, PageRequest.of(
                 0, MAX_EXPORT_ROWS,
                 Sort.by(Sort.Order.desc("expenseDate"), Sort.Order.desc("createdAt")))).getContent();
@@ -257,8 +258,19 @@ public class ExpenseService {
         return expense;
     }
 
+    /** Head office may leave the class empty; a class or cluster role uses one of its own (named when it has several). */
     private UUID resolveCenterId(UUID orgId, OrgAccess a, UUID requestedCenterId) {
-        UUID resolved = a.allCenters() ? requestedCenterId : a.centerId();
+        UUID resolved = requestedCenterId;
+        if (!a.allCenters()) {
+            if (resolved != null) {
+                a.requireCenter(resolved);
+            } else {
+                resolved = a.fixedCenter();
+                if (resolved == null) {
+                    throw new BusinessRuleException("CENTER_REQUIRED", "Choose the class for this expense.");
+                }
+            }
+        }
         if (resolved != null) {
             centers.findByIdAndOrganizationId(resolved, orgId)
                     .orElseThrow(() -> new NotFoundException("Center not found."));
@@ -273,7 +285,7 @@ public class ExpenseService {
             Membership membership = memberships
                     .findByUserIdAndOrganizationIdAndStatus(targetUserId, orgId, MembershipStatus.ACTIVE)
                     .orElseThrow(() -> new NotFoundException("Staff member not found."));
-            if (!a.allCenters() && !Objects.equals(a.centerId(), membership.getCenterId())) {
+            if (!a.inScope(membership.getCenterId())) {
                 throw new NotFoundException("Staff member not found.");
             }
         }
@@ -308,7 +320,7 @@ public class ExpenseService {
         expense.setReceiptFileId(req.receiptFileId());
     }
 
-    private Specification<Expense> buildSpec(UUID orgId, UUID centerId, UUID staffUserId, ExpenseStatus status,
+    private Specification<Expense> buildSpec(UUID orgId, CenterScope centerId, UUID staffUserId, ExpenseStatus status,
                                              LocalDate fromDate, LocalDate toDate, String search) {
         return (root, query, cb) -> {
             List<Predicate> predicates = commonPredicates(root, cb, orgId, centerId, staffUserId, fromDate, toDate, search);
@@ -320,12 +332,12 @@ public class ExpenseService {
     }
 
     private List<Predicate> commonPredicates(Root<Expense> root, CriteriaBuilder cb,
-                                             UUID orgId, UUID centerId, UUID staffUserId,
+                                             UUID orgId, CenterScope centerId, UUID staffUserId,
                                              LocalDate fromDate, LocalDate toDate, String search) {
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.equal(root.get("organizationId"), orgId));
-        if (centerId != null) {
-            predicates.add(cb.equal(root.get("centerId"), centerId));
+        if (!centerId.all()) {
+            predicates.add(root.get("centerId").in(centerId.ids()));
         }
         if (staffUserId != null) {
             predicates.add(cb.equal(root.get("staffUserId"), staffUserId));
@@ -347,7 +359,7 @@ public class ExpenseService {
         return predicates;
     }
 
-    private ExpenseSummaryResponse computeSummary(UUID orgId, UUID centerId, UUID staffUserId,
+    private ExpenseSummaryResponse computeSummary(UUID orgId, CenterScope centerId, UUID staffUserId,
                                                   LocalDate fromDate, LocalDate toDate, String search) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Tuple> cq = cb.createTupleQuery();

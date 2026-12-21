@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, IconButton, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
+  Alert, Box, IconButton, MenuItem, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
   Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -14,11 +14,12 @@ import { api, errorMessage, saveFile } from '../../api/client';
 import type { AgeBand, AssessmentReport, Gender, Leaderboard } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
 import {
-  EmptyState, HeaderButton, PageHeader, SearchBox, Segmented, SquarePagination, TableCard, useDebounced,
-} from '../../components/common';
+  EmptyState, HeaderButton, PageHeader, SearchBox, SquarePagination, TableCard, useDebounced, emptyOption } from '../../components/common';
 import { Loading } from '../../App';
 import { BRAND } from '../../theme';
 import { GENDER_LABEL, GradeBadge, Rank, reading } from './grades';
+import { Table } from '../../components/Table';
+import { PageTabs } from '../../components/PageTabs';
 
 const PAGE_SIZE = 25;
 const OVERALL = 'overall';
@@ -38,6 +39,7 @@ function Pick({ label, value, onChange, options, any, width = 170 }: {
       onChange={(e) => onChange(e.target.value === 'ALL' ? '' : e.target.value)}>
       {any && <MenuItem value="ALL">{any}</MenuItem>}
       {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+      {emptyOption(options, `No ${label.toLowerCase()} in this report yet`)}
     </TextField>
   );
 }
@@ -176,8 +178,8 @@ export function ReportDetailPage() {
                 </TableRow>
               );
             })}
-            <TableRow sx={{ bgcolor: '#F5F8FC' }}>
-              <TableCell sx={{ pl: 3, fontWeight: 700, position: 'sticky', left: 0, bgcolor: '#F5F8FC' }}>Average</TableCell>
+            <TableRow sx={{ bgcolor: '#F4F8FC' }}>
+              <TableCell sx={{ pl: 3, fontWeight: 700, position: 'sticky', left: 0, bgcolor: '#F4F8FC' }}>Average</TableCell>
               <TableCell sx={{ color: BRAND.muted }}>{centerId || batchId || access.centerId ? 'Shown group' : 'All students'}</TableCell>
               {r.parameters.map((p) => (
                 <TableCell key={p.id} align="center" sx={{ fontWeight: 700 }}>
@@ -237,7 +239,7 @@ export function ReportDetailPage() {
               {rows.map((x) => (
                 <TableRow key={x.studentId} hover>
                   <TableCell sx={{ pl: 3 }}><Rank rank={x.rank} /></TableCell>
-                  <TableCell>
+                  <TableCell data-primary>
                     <Typography variant="body2" fontWeight={500} component={RouterLink} to={`/org/${orgId}/students/${x.studentId}`}
                       sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: BRAND.primary } }}>
                       {x.name}
@@ -273,7 +275,7 @@ export function ReportDetailPage() {
           <PageHeader title={a.name} subtitle={`${fmtDate(a.startDate)} to ${fmtDate(a.endDate)} · ${a.tests.join(', ')}`}
             actions={(
               <>
-                <Segmented<View> value={view} onChange={(v) => setParams(v === 'report' ? {} : { view: v }, { replace: true })}
+                <PageTabs<View> value={view} onChange={(v) => setParams(v === 'report' ? {} : { view: v }, { replace: true })}
                   options={[{ value: 'report', label: 'Report' }, { value: 'leaderboard', label: 'Leaderboard' }]} />
                 {view === 'report' && (
                   <HeaderButton icon={<FileUploadOutlinedIcon />} disabled={exportCsv.isPending || !r.students.total}

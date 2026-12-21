@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Alert, Box, Grid2 as Grid, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Alert, Box, Grid2 as Grid, MenuItem, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../../api/client';
@@ -11,6 +11,7 @@ import { EmptyState, Panel, SectionCard, Segmented, SquarePagination, StatusPill
 import { Loading } from '../../App';
 import { CenterSelect, StatusChip, addDays, today } from './shared';
 import { BRAND } from '../../theme';
+import { Table } from '../../components/Table';
 
 const STAFF_TONE: Record<'IN' | 'OUT' | 'NOT_IN', Tone> = { IN: 'green', OUT: 'grey', NOT_IN: 'orange' };
 const STAFF_LABEL = { IN: 'In', OUT: 'Out', NOT_IN: 'Not in' } as const;
@@ -74,7 +75,12 @@ function Live() {
                       {g.sessions.map((s) => (
                         <TableRow key={s.batchId}>
                           <TableCell sx={{ pl: 3 }}>{s.batchName}</TableCell>
-                          <TableCell><StatusChip status={s.status} /></TableCell>
+                          <TableCell>
+                            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                              {(s.status || s.staffOnGround) && <StatusChip status={s.status} />}
+                              {!s.staffOnGround && <StatusPill label="No staff on ground" tone="orange" />}
+                            </Stack>
+                          </TableCell>
                           <TableCell align="center">
                             <Box component="span" sx={{ color: BRAND.green, fontWeight: 500 }}>{s.present}</Box> / {s.total}
                           </TableCell>
@@ -113,6 +119,11 @@ function Tracker() {
     <>
       {rangeError && <Alert severity="warning" sx={{ mb: 2 }}>{rangeError}</Alert>}
       {q.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage(q.error)}</Alert>}
+      {type === 'STUDENT' && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          P and A count every marked day shown, including faded ones awaiting approval. R = rejected, not counted.
+        </Typography>
+      )}
       <TableCard
         toolbarLeft={
           <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" alignItems="center">
@@ -145,7 +156,8 @@ function Tracker() {
                   {q.data.days.map((d) => {
                     // The API returns a cell only for days with attendance data.
                     const c = r.cells.find((x) => x.date === d);
-                    const color = c?.code === 'A' ? BRAND.red : c?.code === 'P' || c?.code === 'IN' ? BRAND.green : BRAND.muted;
+                    const color = c?.code === 'A' ? BRAND.red : c?.code === 'P' || c?.code === 'IN' ? BRAND.green
+                      : c?.code === 'R' ? BRAND.orange : BRAND.muted;
                     return (
                       <TableCell key={d} align="center" sx={{ px: 0.5, opacity: c?.pending ? 0.45 : 1 }}>
                         {c?.code ? (

@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 /**
  * Moves a student between academies of the same group (a primary organization and its affiliates).
  * The caller needs Student manage in both academies; the student takes contacts and injuries along.
- * Past attendance stays with the academy where it was recorded.
+ * Past attendance, competition results and ratings stay with the academy where they were recorded.
  */
 @Service
 public class StudentTransferService {
@@ -81,8 +81,7 @@ public class StudentTransferService {
         if (allowed.isEmpty()) return List.of();
         List<Center> allCenters = centers.findByOrganizationIdInOrderByNameAsc(allowed.keySet()).stream()
                 .filter(c -> c.getStatus() == ActiveStatus.ACTIVE)
-                .filter(c -> allowed.get(c.getOrganizationId()).centerId() == null
-                        || allowed.get(c.getOrganizationId()).centerId().equals(c.getId()))
+                .filter(c -> allowed.get(c.getOrganizationId()).inScope(c.getId()))
                 .toList();
         Map<UUID, List<Batch>> batchesByCenter = allCenters.isEmpty() ? Map.of() : batches
                 .findByCenterIdInOrderByNameAsc(allCenters.stream().map(Center::getId).toList()).stream()

@@ -2,8 +2,8 @@ import { MenuItem, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useCenterOptions } from '../../components/options';
-import { StatusPill, type Tone } from '../../components/common';
-import type { MarkStatus, Page, SessionStatus, Staff } from '../../api/types';
+import { StatusPill, emptyOption, type Tone } from '../../components/common';
+import type { MarkStatus, SessionStatus } from '../../api/types';
 
 export function isoDate(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -46,17 +46,21 @@ export function MarkChip({ status }: { status?: MarkStatus }) {
   return <StatusPill label={status === 'PRESENT' ? 'Present' : 'Absent'} tone={status === 'PRESENT' ? 'green' : 'red'} />;
 }
 
-/** Active staff of the academy, for "Add shift". */
+export interface StaffPick { userId: string; name: string }
+
+/**
+ * Active staff in the caller's attendance scope, for "Add shift" and the In/Out filter. Needs only Attendance view;
+ * a class-scoped role (e.g. Center Manager) gets the staff assigned to its class.
+ */
 export function useStaffOptions(orgId: string, enabled: boolean) {
   return useQuery({
-    queryKey: ['staff-options', orgId],
-    queryFn: () => api.get<Page<Staff>>(`/orgs/${orgId}/staff`, { status: 'ACTIVE', size: 100 }),
-    select: (p) => p.items,
+    queryKey: ['att-staff-people', orgId],
+    queryFn: () => api.get<StaffPick[]>(`/orgs/${orgId}/attendance/staff/people`),
     enabled,
   });
 }
 
-/** Class filter. Mount it only for users with all-class scope: the options endpoint is forbidden for class-scoped users. */
+/** Class filter. Mount it only for users with all-class scope: a class-scoped user's options hold just their own class. */
 export function CenterSelect({ orgId, label, value, onChange, size, width = 200 }: {
   orgId: string; label: string; value: string; onChange: (v: string) => void; size?: 'small'; width?: number;
 }) {
@@ -65,6 +69,7 @@ export function CenterSelect({ orgId, label, value, onChange, size, width = 200 
     <TextField select size={size} label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ width }}>
       <MenuItem value="">All</MenuItem>
       {(centers.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+      {emptyOption(centers.data, `No ${label.toLowerCase()} set up yet`, centers)}
     </TextField>
   );
 }

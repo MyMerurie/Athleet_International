@@ -32,11 +32,16 @@ public class MessageTemplate extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
+
     protected MessageTemplate() {
     }
 
-    public MessageTemplate(UUID organizationId, String name, MessageChannel channel, String subject, String body) {
+    public MessageTemplate(UUID organizationId, UUID createdBy, String name, MessageChannel channel, String subject,
+                           String body) {
         this.organizationId = organizationId;
+        this.createdBy = createdBy;
         this.name = name;
         this.channel = channel;
         this.subject = subject;
@@ -52,6 +57,7 @@ public class MessageTemplate extends BaseEntity {
     }
 
     public UUID getOrganizationId() { return organizationId; }
+    public UUID getCreatedBy() { return createdBy; }
     public String getName() { return name; }
     public MessageChannel getChannel() { return channel; }
     public String getSubject() { return subject; }

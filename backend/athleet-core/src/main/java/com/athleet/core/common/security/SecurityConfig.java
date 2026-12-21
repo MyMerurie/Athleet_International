@@ -1,6 +1,7 @@
 package com.athleet.core.common.security;
 
 import com.athleet.core.common.error.ApiError;
+import com.athleet.core.common.logging.RequestLoggingFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -57,7 +58,7 @@ public class SecurityConfig {
                             "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
                             "/api/v1/auth/forgot-password", "/api/v1/auth/set-password",
                             "/api/v1/webhooks/razorpay").permitAll();
-                    a.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll();
+                    a.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll();
                     // Signed download links: the HMAC signature and expiry in the URL are the authorization.
                     a.requestMatchers(HttpMethod.GET, "/api/v1/files/signed/*").permitAll();
                     if (apiDocs) {
@@ -88,6 +89,7 @@ public class SecurityConfig {
         cfg.setAllowedOrigins(origins);
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        cfg.setExposedHeaders(List.of(RequestLoggingFilter.HEADER));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

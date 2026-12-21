@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TableBody, TableCell, TableHead,
   TableRow, Typography,
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -8,6 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 import { api, errorMessage, saveFile } from '../../api/client';
 import type { ImportResult } from '../../api/types';
 import { useOrg } from '../../org/OrgContext';
+import { Table } from '../../components/Table';
 
 export function ScoreImportDialog({ open, path, assessedOn, onClose, onImported }: {
   open: boolean;
@@ -83,7 +84,7 @@ export function ScoreImportDialog({ open, path, assessedOn, onClose, onImported 
                 {checked.errors.length}{checked.errorsTruncated ? '+' : ''} problem(s) found. Fix the file and check it again; nothing was imported.
               </Alert>
               <Box sx={{ maxHeight: 280, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <Table size="small" stickyHeader>
+                <Table size="small" stickyHeader phone="open">
                   <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Column</TableCell><TableCell>Problem</TableCell></TableRow></TableHead>
                   <TableBody>
                     {checked.errors.map((e, i) => (

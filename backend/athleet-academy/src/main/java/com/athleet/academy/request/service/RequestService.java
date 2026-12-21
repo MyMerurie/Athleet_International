@@ -168,7 +168,7 @@ public class RequestService {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("organizationId"), orgId));
             if (!a.allCenters()) {
-                predicates.add(cb.equal(root.get("centerId"), a.centerId()));
+                predicates.add(root.get("centerId").in(a.scope().ids()));
             }
             if (targetType != null) {
                 predicates.add(cb.equal(root.get("targetType"), targetType));
@@ -276,7 +276,7 @@ public class RequestService {
                         where s.organizationId = :orgId
                           and s.status <> :deregistered
                         """);
-                if (!a.allCenters()) jpql.append(" and s.centerId = :centerId");
+                if (!a.allCenters()) jpql.append(" and s.centerId in :centerIds");
                 if (like != null) {
                     jpql.append(" and (lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like :like or lower(coalesce(s.uniqueId, '')) like :like)");
                 }
@@ -285,7 +285,7 @@ public class RequestService {
                         .setParameter("orgId", orgId)
                         .setParameter("deregistered", StudentStatus.DEREGISTERED)
                         .setMaxResults(50);
-                if (!a.allCenters()) q.setParameter("centerId", a.centerId());
+                if (!a.allCenters()) q.setParameter("centerIds", a.scope().ids());
                 if (like != null) q.setParameter("like", like);
                 yield q.getResultList().stream().map(r -> {
                     String name = (r[2] == null || ((String) r[2]).isBlank())
@@ -303,14 +303,14 @@ public class RequestService {
                         where c.organizationId = :orgId
                           and c.status = :activeStatus
                         """);
-                if (!a.allCenters()) jpql.append(" and c.id = :centerId");
+                if (!a.allCenters()) jpql.append(" and c.id in :centerIds");
                 if (like != null) jpql.append(" and lower(c.name) like :like");
                 jpql.append(" order by c.name");
                 var q = em.createQuery(jpql.toString(), Object[].class)
                         .setParameter("orgId", orgId)
                         .setParameter("activeStatus", ActiveStatus.ACTIVE)
                         .setMaxResults(50);
-                if (!a.allCenters()) q.setParameter("centerId", a.centerId());
+                if (!a.allCenters()) q.setParameter("centerIds", a.scope().ids());
                 if (like != null) q.setParameter("like", like);
                 yield q.getResultList().stream()
                         .map(r -> new TargetOption((UUID) r[0], (String) r[1]))
@@ -324,14 +324,14 @@ public class RequestService {
                           and b.organizationId = :orgId
                           and b.status = :activeStatus
                         """);
-                if (!a.allCenters()) jpql.append(" and b.centerId = :centerId");
+                if (!a.allCenters()) jpql.append(" and b.centerId in :centerIds");
                 if (like != null) jpql.append(" and (lower(b.name) like :like or lower(c.name) like :like)");
                 jpql.append(" order by c.name, b.name");
                 var q = em.createQuery(jpql.toString(), Object[].class)
                         .setParameter("orgId", orgId)
                         .setParameter("activeStatus", ActiveStatus.ACTIVE)
                         .setMaxResults(50);
-                if (!a.allCenters()) q.setParameter("centerId", a.centerId());
+                if (!a.allCenters()) q.setParameter("centerIds", a.scope().ids());
                 if (like != null) q.setParameter("like", like);
                 yield q.getResultList().stream()
                         .map(r -> new TargetOption((UUID) r[0], r[1] + " — " + r[2]))
@@ -457,7 +457,7 @@ public class RequestService {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("organizationId"), orgId));
             if (!a.allCenters()) {
-                predicates.add(cb.equal(root.get("centerId"), a.centerId()));
+                predicates.add(root.get("centerId").in(a.scope().ids()));
             }
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
@@ -491,7 +491,18 @@ public class RequestService {
     @Transactional
     public ItemRequestResponse createItemRequest(UUID orgId, CreateItemRequest req) {
         OrgAccess a = access.require(orgId, AppModule.REQUEST, AccessLevel.MANAGE);
-        UUID centerId = a.allCenters() ? req.centerId() : a.centerId();
+        UUID centerId = req.centerId();
+        if (!a.allCenters()) {
+            // A class or cluster role raises requests for one of its own classes (its only one when it names none).
+            if (centerId != null) {
+                a.requireCenter(centerId);
+            } else {
+                centerId = a.fixedCenter();
+                if (centerId == null) {
+                    throw new BusinessRuleException("CENTER_REQUIRED", "Choose the class for this request.");
+                }
+            }
+        }
         if (centerId != null) {
             centers.findByIdAndOrganizationId(centerId, orgId)
                     .orElseThrow(() -> new NotFoundException("Center not found."));

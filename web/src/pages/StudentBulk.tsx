@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TableBody, TableCell,
   TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '../api/client';
 import type { BulkAction, ImportResult, StudentStatus } from '../api/types';
 import { useOrg } from '../org/OrgContext';
+import { Table } from '../components/Table';
 
 const LABEL: Record<BulkAction, string> = { DEACTIVATE: 'Deactivate', ACTIVATE: 'Activate', DEREGISTER: 'Deregister' };
 
@@ -140,7 +141,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
                 {checked.errors.length}{checked.errorsTruncated ? '+' : ''} problem(s) found. Fix the file and check it again; nothing was imported.
               </Alert>
               <Box sx={{ maxHeight: 280, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <Table size="small" stickyHeader>
+                <Table size="small" stickyHeader phone="open">
                   <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Column</TableCell><TableCell>Problem</TableCell></TableRow></TableHead>
                   <TableBody>
                     {checked.errors.map((e, i) => (

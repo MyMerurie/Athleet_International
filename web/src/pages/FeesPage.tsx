@@ -22,7 +22,7 @@ import type {
   InvoiceStatus, OnlineOrderResponse, OrderType, Page, PaymentMode, StudentFeeAssignment, StudentSummary,
 } from '../api/types';
 import { useOrg } from '../org/OrgContext';
-import { HeaderButton, PageHeader, Panel, SearchBox } from '../components/common';
+import { HeaderButton, PageHeader, Panel, SearchBox, emptyOption } from '../components/common';
 import { Loading } from '../App';
 
 const INV_COLOR: Record<InvoiceStatus, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
@@ -162,11 +162,13 @@ function AssignPlanDialog({ orgId, onClose, onSaved }: { orgId: string; onClose:
             {(studentsQ.data?.items ?? []).map((s) => (
               <MenuItem key={s.id} value={s.id}>{s.firstName} {s.lastName ?? ''} (#{s.studentNo})</MenuItem>
             ))}
+            {emptyOption(studentsQ.data?.items, 'No active students yet. Add them under Students.', studentsQ)}
           </TextField>
           <TextField select label="Fee Plan" required value={feePlanId} onChange={(e) => setFeePlanId(e.target.value)}>
             {(plansQ.data ?? []).map((p) => (
               <MenuItem key={p.id} value={p.id}>{p.name} — {p.currency} {p.amount.toFixed(2)} ({p.billingCycle})</MenuItem>
             ))}
+            {emptyOption(plansQ.data, 'No fee plans yet. Create a fee plan first.', plansQ)}
           </TextField>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -236,6 +238,7 @@ function CreateInvoiceDialog({ orgId, onClose, onSaved }: { orgId: string; onClo
             {(studentsQ.data?.items ?? []).map((s) => (
               <MenuItem key={s.id} value={s.id}>{s.firstName} {s.lastName ?? ''} (#{s.studentNo})</MenuItem>
             ))}
+            {emptyOption(studentsQ.data?.items, 'No active students yet. Add them under Students.', studentsQ)}
           </TextField>
           <TextField select label="Type" value={orderType} onChange={(e) => setOrderType(e.target.value as OrderType)}>
             <MenuItem value="FEE_INVOICE">Fee Invoice</MenuItem>
