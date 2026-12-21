@@ -31,7 +31,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import athleetLogo from './assets/athleet-logo.png';
 
 const DRAWER_WIDTH = 216;
@@ -169,6 +169,7 @@ function Sidebar({
  * Shell layout for the Parent's Dashboard (frontend-only until backend role-based access is wired).
  */
 export function ParentDashboardLayout() {
+  const navigate = useNavigate();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -346,6 +347,14 @@ export function ParentDashboardLayout() {
                 Athlete Junior Sports
               </Typography>
             </Box>
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setProfileAnchor(null);
+              navigate('/parent-dashboard/profile');
+            }}
+          >
+            View Profile
           </MenuItem>
           <MenuItem
             onClick={() => {

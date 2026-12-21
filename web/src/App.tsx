@@ -41,6 +41,7 @@ import { FeesPage } from './pages/FeesPage';
 import { ParentDashboardLayout } from './pages/parent-dashboard/ParentDashboardLayout';
 import { ParentHomePage } from './pages/parent-dashboard/ParentHomePage';
 import { ParentAttendancePage } from './pages/parent-dashboard/ParentAttendancePage';
+import { ParentProfilePage } from './pages/parent-dashboard/ParentProfilePage';
 import { ParentPlaceholderPage } from './pages/parent-dashboard/ParentPlaceholderPage';
 import { LaptopOnly } from './components/LaptopOnly';
 
@@ -75,6 +76,7 @@ export function App() {
         <Route path="events" element={<ParentPlaceholderPage title="Events" />} />
         <Route path="posts" element={<ParentPlaceholderPage title="Posts" />} />
         <Route path="staff-rating" element={<ParentPlaceholderPage title="Staff Rating" />} />
+        <Route path="profile" element={<ParentProfilePage />} />
       </Route>
       <Route path="/organizations" element={<RequireAuth><OrgSelectorPage /></RequireAuth>} />
       <Route path="/org/:orgId" element={<RequireAuth><Shell /></RequireAuth>}>
