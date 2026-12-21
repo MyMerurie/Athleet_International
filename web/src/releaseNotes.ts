@@ -23,6 +23,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-21.02',
+    changes: [
+      { type: 'New', text: 'Parents can now open their profile on the Parent Dashboard and view their child\'s attendance summary and session history in the new Attendance tab.' },
+      { type: 'Improved', text: 'On a phone, the Parent Dashboard now has a bottom navigation bar, a slide-out menu, pill tabs, and session attendance cards.' },
+    ],
+  },
+  {
     id: '2026-12-21.01',
     changes: [
       { type: 'New', text: 'Parents can now view their child\'s monthly attendance calendar, summary, and mark attendance on the Parent Dashboard.' },

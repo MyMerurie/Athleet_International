@@ -31,6 +31,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import athleetLogo from './assets/athleet-logo.png';
 
@@ -83,6 +84,20 @@ const PARENT_NAV_ITEMS: ParentNavItem[] = [
   { label: 'Home', path: 'home', icon: <HomeIcon /> },
   { label: 'Payment', path: 'payment', icon: <AccountBalanceWalletOutlinedIcon /> },
   { label: 'Attendance', path: 'attendance', icon: <EventAvailableOutlinedIcon /> },
+  { label: 'Assessments', path: 'assessments', icon: <FindInPageOutlinedIcon /> },
+  { label: 'Events', path: 'events', icon: <EventNoteOutlinedIcon /> },
+  { label: 'Posts', path: 'posts', icon: <ChatBubbleOutlineIcon /> },
+  { label: 'Staff Rating', path: 'staff-rating', icon: <StarOutlineIcon /> },
+];
+
+const MOBILE_BOTTOM_NAV_ITEMS: ParentNavItem[] = [
+  { label: 'Home', path: 'home', icon: <HomeIcon /> },
+  { label: 'Payment', path: 'payment', icon: <AccountBalanceWalletOutlinedIcon /> },
+  { label: 'Attendance', path: 'attendance', icon: <EventAvailableOutlinedIcon /> },
+  { label: 'Profile', path: 'profile', icon: <PersonOutlineIcon /> },
+];
+
+const MOBILE_DRAWER_ITEMS: ParentNavItem[] = [
   { label: 'Assessments', path: 'assessments', icon: <FindInPageOutlinedIcon /> },
   { label: 'Events', path: 'events', icon: <EventNoteOutlinedIcon /> },
   { label: 'Posts', path: 'posts', icon: <ChatBubbleOutlineIcon /> },
@@ -165,6 +180,102 @@ function Sidebar({
   );
 }
 
+function MobileDrawerContent({
+  onNavigate,
+  onLogout,
+}: {
+  onNavigate: () => void;
+  onLogout: () => void;
+}) {
+  return (
+    <Box sx={{ bgcolor: COLORS.mainBg, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* Soft Pink Profile Header */}
+      <Box
+        sx={{
+          background: 'linear-gradient(135deg, #FCE4EC 0%, #FDE2EA 100%)',
+          px: 3,
+          pt: 5,
+          pb: 3,
+        }}
+      >
+        <Avatar
+          alt="Trishita Das"
+          sx={{
+            width: 68,
+            height: 68,
+            bgcolor: '#1E293B',
+            color: '#FFFFFF',
+            fontSize: 22,
+            fontWeight: 700,
+            mb: 1.75,
+            border: '2px solid #FFFFFF',
+          }}
+        >
+          TD
+        </Avatar>
+        <Typography sx={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>
+          Trishita Das
+        </Typography>
+        <Typography sx={{ fontSize: 13, color: COLORS.slate, mt: 0.25 }}>
+          trish_16@gmail.com
+        </Typography>
+      </Box>
+
+      {/* Drawer Links */}
+      <Stack component="nav" aria-label="Mobile navigation" spacing={0.5} sx={{ flexGrow: 1, py: 2 }}>
+        {MOBILE_DRAWER_ITEMS.map((item) => (
+          <ButtonBase
+            key={item.path}
+            component={NavLink}
+            to={item.path}
+            onClick={onNavigate}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              width: '100%',
+              justifyContent: 'flex-start',
+              px: 3,
+              py: 1.5,
+              color: COLORS.text,
+              fontSize: 14.5,
+              fontWeight: 500,
+              textDecoration: 'none',
+              '& svg': { fontSize: 21, color: '#F57C00' },
+              '&.active': { bgcolor: '#FFF7ED', fontWeight: 600 },
+            }}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </ButtonBase>
+        ))}
+      </Stack>
+
+      <Box sx={{ py: 2.5, borderTop: `1px solid ${COLORS.border}` }}>
+        <ButtonBase
+          onClick={onLogout}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            width: '100%',
+            justifyContent: 'flex-start',
+            px: 3,
+            py: 1.25,
+            color: COLORS.text,
+            fontSize: 14.5,
+            fontWeight: 500,
+            '& svg': { fontSize: 21, color: '#F57C00' },
+          }}
+        >
+          <FigmaLogoutIcon />
+          <span>Log Out</span>
+        </ButtonBase>
+      </Box>
+    </Box>
+  );
+}
+
 /**
  * Shell layout for the Parent's Dashboard (frontend-only until backend role-based access is wired).
  */
@@ -189,19 +300,29 @@ export function ParentDashboardLayout() {
         open={isDesktop || mobileOpen}
         onClose={() => setMobileOpen(false)}
         sx={{
-          width: DRAWER_WIDTH,
+          width: isDesktop ? DRAWER_WIDTH : 265,
           flexShrink: 0,
           '& .MuiDrawer-paper': {
-            width: DRAWER_WIDTH,
+            width: isDesktop ? DRAWER_WIDTH : 265,
             boxSizing: 'border-box',
             borderRight: 'none',
           },
         }}
       >
-        <Sidebar
-          onNavigate={() => setMobileOpen(false)}
-          onLogout={() => handleDummyAction('Logout')}
-        />
+        {isDesktop ? (
+          <Sidebar
+            onNavigate={() => setMobileOpen(false)}
+            onLogout={() => handleDummyAction('Logout')}
+          />
+        ) : (
+          <MobileDrawerContent
+            onNavigate={() => setMobileOpen(false)}
+            onLogout={() => {
+              setMobileOpen(false);
+              handleDummyAction('Log Out');
+            }}
+          />
+        )}
       </Drawer>
 
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -366,10 +487,57 @@ export function ParentDashboardLayout() {
           </MenuItem>
         </Menu>
 
-        <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 }, maxWidth: 1320, width: '100%', mx: 'auto' }}>
+        <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 }, pb: { xs: 10, md: 3 }, maxWidth: 1320, width: '100%', mx: 'auto' }}>
           <Outlet />
         </Box>
       </Box>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {!isDesktop && (
+        <Box
+          component="nav"
+          aria-label="Mobile bottom navigation"
+          sx={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 64,
+            bgcolor: '#FFFFFF',
+            borderTop: `1px solid ${COLORS.border}`,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            zIndex: (t) => t.zIndex.appBar,
+          }}
+        >
+          {MOBILE_BOTTOM_NAV_ITEMS.map((item) => (
+            <ButtonBase
+              key={item.path}
+              component={NavLink}
+              to={item.path}
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 0.4,
+                color: COLORS.slate,
+                fontSize: 11.5,
+                fontWeight: 500,
+                textDecoration: 'none',
+                '& svg': { fontSize: 22 },
+                '&.active': {
+                  color: COLORS.primary,
+                  fontWeight: 600,
+                },
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
 
       <Snackbar
         open={Boolean(toast)}

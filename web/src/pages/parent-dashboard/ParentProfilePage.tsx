@@ -36,6 +36,8 @@ import { useNavigate } from 'react-router-dom';
 const PALETTE = {
   primaryBlue: '#2A6CB3',
   primaryHover: '#235996',
+  orange: '#F57C00',
+  orangeHover: '#E06E00',
   pinkBorder: '#F48FB1',
   pinkPillBg: '#FCE4EC',
   pinkText: '#EC407A',
@@ -187,7 +189,7 @@ function InfoRow({ icon, label, value }: InfoRowProps) {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: '28px 130px 1fr',
+        gridTemplateColumns: { xs: '24px 110px 1fr', sm: '28px 130px 1fr' },
         alignItems: 'center',
         py: 1.35,
         gap: 1,
@@ -195,7 +197,7 @@ function InfoRow({ icon, label, value }: InfoRowProps) {
     >
       <Box sx={{ color: PALETTE.orangeIcon, display: 'flex', alignItems: 'center' }}>{icon}</Box>
       <Typography sx={{ fontSize: 13.5, color: PALETTE.slate, fontWeight: 500 }}>{label}</Typography>
-      <Typography sx={{ fontSize: 13.5, color: PALETTE.text, fontWeight: 600 }}>{value}</Typography>
+      <Typography sx={{ fontSize: 13.5, color: PALETTE.text, fontWeight: 600, wordBreak: 'break-word' }}>{value}</Typography>
     </Box>
   );
 }
@@ -241,11 +243,12 @@ export function ParentProfilePage() {
       <Card
         elevation={0}
         sx={{
-          border: `1px solid ${PALETTE.pinkBorder}`,
+          border: { xs: `1px solid ${PALETTE.border}`, sm: `1px solid ${PALETTE.pinkBorder}` },
           borderRadius: '14px',
           bgcolor: PALETTE.white,
-          px: { xs: 2.5, sm: 3.5 },
-          py: { xs: 2.5, sm: 3 },
+          px: { xs: 2, sm: 3.5 },
+          py: { xs: 2, sm: 3 },
+          boxShadow: { xs: '0 2px 12px rgba(15, 23, 42, 0.06)', sm: 'none' },
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -279,48 +282,49 @@ export function ParentProfilePage() {
         />
 
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          spacing={3}
+          direction="row"
+          alignItems="center"
+          spacing={{ xs: 2, sm: 3 }}
           sx={{ position: 'relative', zIndex: 1 }}
         >
           <Avatar
             alt="Trishita Das"
             sx={{
-              width: 96,
-              height: 96,
+              width: { xs: 72, sm: 96 },
+              height: { xs: 72, sm: 96 },
               bgcolor: '#1E293B',
               color: PALETTE.white,
-              fontSize: 30,
+              fontSize: { xs: 22, sm: 30 },
               fontWeight: 700,
               border: '3px solid #FCE4EC',
               boxShadow: '0 4px 14px rgba(15, 23, 42, 0.12)',
+              flexShrink: 0,
             }}
           >
             TD
           </Avatar>
 
-          <Box>
-            <Typography sx={{ fontSize: { xs: 22, sm: 25 }, fontWeight: 700, color: PALETTE.text }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography sx={{ fontSize: { xs: 19, sm: 25 }, fontWeight: 700, color: PALETTE.text }}>
               Trishita Das
             </Typography>
-            <Stack direction="row" alignItems="center" spacing={1.75} sx={{ mt: 1 }}>
+            <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 1.75 }} flexWrap="wrap" useFlexGap sx={{ mt: 0.75 }}>
               <Chip
-                icon={<FemaleIcon sx={{ fontSize: 16, color: `${PALETTE.pinkText} !important` }} />}
+                icon={<FemaleIcon sx={{ fontSize: 15, color: `${PALETTE.pinkText} !important` }} />}
                 label="Female"
                 size="small"
                 sx={{
                   bgcolor: PALETTE.pinkPillBg,
                   color: PALETTE.pinkText,
                   fontWeight: 600,
-                  fontSize: 12.5,
+                  fontSize: 12,
                   borderRadius: '999px',
-                  px: 0.75,
-                  height: 30,
+                  px: 0.5,
+                  height: 28,
                 }}
               />
-              <Divider orientation="vertical" flexItem sx={{ height: 18, alignSelf: 'center' }} />
-              <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: PALETTE.text }}>
+              <Divider orientation="vertical" flexItem sx={{ height: 16, alignSelf: 'center' }} />
+              <Typography sx={{ fontSize: { xs: 12.5, sm: 13.5 }, fontWeight: 600, color: PALETTE.text }}>
                 16 Years 6 Months
               </Typography>
             </Stack>
@@ -328,8 +332,49 @@ export function ParentProfilePage() {
         </Stack>
       </Card>
 
-      {/* 4-Tab Segmented Bar */}
-      <Box sx={{ overflowX: 'auto' }}>
+      {/* Mobile Pill Tabs (xs) */}
+      <Box
+        role="tablist"
+        aria-label="Parent profile mobile tabs"
+        sx={{
+          display: { xs: 'flex', sm: 'none' },
+          gap: 1.25,
+          overflowX: 'auto',
+          pb: 0.5,
+          '&::-webkit-scrollbar': { display: 'none' },
+          scrollbarWidth: 'none',
+        }}
+      >
+        {PROFILE_TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <ButtonBase
+              key={tab.id}
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              sx={{
+                px: 2.25,
+                py: 0.9,
+                borderRadius: 999,
+                fontSize: 13,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                bgcolor: isActive ? PALETTE.orange : PALETTE.white,
+                color: isActive ? PALETTE.white : PALETTE.text,
+                border: `1px solid ${isActive ? PALETTE.orange : PALETTE.border}`,
+                transition: 'background-color 0.15s ease, color 0.15s ease',
+              }}
+            >
+              {tab.label}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+
+      {/* Desktop 4-Tab Segmented Bar (sm+) */}
+      <Box sx={{ display: { xs: 'none', sm: 'block' }, overflowX: 'auto' }}>
         <Box
           role="tablist"
           aria-label="Parent profile tabs"
@@ -350,9 +395,9 @@ export function ParentProfilePage() {
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 sx={{
-                  px: { xs: 2, sm: 3.5 },
+                  px: 3.5,
                   py: 1.35,
-                  minWidth: { xs: 130, sm: 165 },
+                  minWidth: 165,
                   fontSize: 13.5,
                   fontWeight: isActive ? 600 : 500,
                   bgcolor: isActive ? PALETTE.primaryBlue : PALETTE.white,
@@ -632,7 +677,42 @@ export function ParentProfilePage() {
               </Button>
             </Box>
 
-            <TableContainer>
+            {/* Mobile Card List (xs) */}
+            <Stack spacing={1.5} sx={{ display: { xs: 'flex', sm: 'none' }, p: 2 }}>
+              {DUMMY_ATTENDANCE_LOG.map((entry) => (
+                <Box
+                  key={entry.id}
+                  sx={{
+                    border: `1px solid ${PALETTE.border}`,
+                    borderRadius: '10px',
+                    p: 1.75,
+                    bgcolor: PALETTE.surface,
+                  }}
+                >
+                  <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
+                    <Box>
+                      <Typography sx={{ fontSize: 14, fontWeight: 700, color: PALETTE.text }}>
+                        {entry.session}
+                      </Typography>
+                      <Typography sx={{ fontSize: 12, color: PALETTE.slate }}>
+                        {entry.date} ({entry.day}) · {entry.checkIn}
+                      </Typography>
+                    </Box>
+                    <StatusChip status={entry.status} />
+                  </Stack>
+                  <Divider sx={{ my: 1.1 }} />
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                    <Typography sx={{ fontSize: 12, color: PALETTE.slate }}>{entry.coach}</Typography>
+                    <Typography sx={{ fontSize: 12, color: PALETTE.text, fontWeight: 500 }}>
+                      {entry.note}
+                    </Typography>
+                  </Stack>
+                </Box>
+              ))}
+            </Stack>
+
+            {/* Desktop Table (sm+) */}
+            <TableContainer sx={{ display: { xs: 'none', sm: 'block' } }}>
               <Table size="small">
                 <TableHead sx={{ bgcolor: PALETTE.surface }}>
                   <TableRow>
