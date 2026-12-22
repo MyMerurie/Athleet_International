@@ -23,6 +23,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-22.01',
+    changes: [
+      { type: 'Improved', text: 'Parent dashboard new design and different device compatibility.' },
+    ],
+  },
+  {
     id: '2026-12-21.04',
     changes: [
       { type: 'New', text: 'Parents can now view the Parent Dashboard Home page with outstanding balance summary, welcome card, interactive weekly schedule calendar, and latest posts.' },

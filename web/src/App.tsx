@@ -43,6 +43,7 @@ import { ParentHomePage } from './pages/parent-dashboard/ParentHomePage';
 import { ParentAttendancePage } from './pages/parent-dashboard/ParentAttendancePage';
 import { ParentProfilePage } from './pages/parent-dashboard/ParentProfilePage';
 import { ParentPlaceholderPage } from './pages/parent-dashboard/ParentPlaceholderPage';
+import { ParentPaymentPage } from './pages/parent-dashboard/ParentPaymentPage';
 import { LaptopOnly } from './components/LaptopOnly';
 
 export function Loading() {
@@ -70,7 +71,7 @@ export function App() {
       <Route path="/parent-dashboard" element={<ParentDashboardLayout />}>
         <Route index element={<Navigate to="home" replace />} />
         <Route path="home" element={<ParentHomePage />} />
-        <Route path="payment" element={<ParentPlaceholderPage title="Payment" />} />
+        <Route path="payment" element={<ParentPaymentPage />} />
         <Route path="attendance" element={<ParentAttendancePage />} />
         <Route path="assessments" element={<ParentPlaceholderPage title="Assessments" />} />
         <Route path="events" element={<ParentPlaceholderPage title="Events" />} />
